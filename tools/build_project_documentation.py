@@ -234,7 +234,7 @@ def configure_document(doc):
     table.columns[0].width = Cm(12.5)
     table.columns[1].width = Cm(4.1)
     left = table.cell(0, 0).paragraphs[0]
-    left.add_run('Leonardo Aguiar   |   AutoPlan Hub 0.7.1').font.size = Pt(8.5)
+    left.add_run('Leonardo Aguiar   |   AutoPlan Hub 0.8.0').font.size = Pt(8.5)
     left.runs[0].font.color.rgb = RGBColor.from_string(MUTED)
     add_page_number(table.cell(0, 1).paragraphs[0])
     set_table_borders(table, color='FFFFFF', size='0')
@@ -276,10 +276,10 @@ def build():
     doc.add_paragraph()
     cover = doc.add_table(rows=4, cols=2)
     cover_data = [
-        ('Versão do software', '0.7.1'),
-        ('Versão do documento', '4.1'),
+        ('Versão do software', '0.8.0'),
+        ('Versão do documento', '5.0'),
         ('Responsável', 'Leonardo Aguiar'),
-        ('Data de emissão', '16 de novembro de 2026'),
+        ('Data de emissão', '18 de novembro de 2026'),
     ]
     for row, values in zip(cover.rows, cover_data):
         row.cells[0].text, row.cells[1].text = values
@@ -327,7 +327,7 @@ def build():
     add_heading(doc, 'Apresentação', 1)
     add_body(doc, 'Este documento registra a finalidade, a arquitetura, as regras de funcionamento, os procedimentos de uso e o histórico de versões do AutoPlan Hub. Ele serve como referência para operação, manutenção, evolução e publicação controlada do projeto em um repositório público.')
     add_body(doc, 'Repositório oficial: https://github.com/LeonardoVenom1k/AutoPlan-Hub')
-    add_body(doc, 'A versão 0.7.1 torna automática a verificação de atualização ao abrir o programa e repete a consulta a cada hora. O botão permanece bloqueado quando não existe nova versão e só aceita clique quando uma atualização está disponível. Esta versão também apresenta o futuro Cobrador automático como módulo bloqueado.')
+    add_body(doc, 'A versão 0.8.0 acrescenta o controle de agendamentos sem placa. O módulo lê confirmações de um grupo do WhatsApp por uma sessão dedicada, filtra datas, apresenta uma prévia e atualiza a planilha sem apagar registros ou alterações manuais.')
 
     doc.add_page_break()
     p = doc.add_paragraph()
@@ -343,7 +343,7 @@ def build():
     add_heading(doc, '1 Visão geral do produto', 1)
     add_heading(doc, '1.1 Objetivo', 2)
     add_body(doc, 'O AutoPlan Hub centraliza automações operacionais em uma única interface. Cada automação é isolada em seu próprio módulo, o que reduz o impacto de mudanças, facilita testes e permite acrescentar novas funções sem transformar o projeto em um único arquivo difícil de manter.')
-    add_heading(doc, '1.2 Escopo da versão 0.7.1', 2)
+    add_heading(doc, '1.2 Escopo da versão 0.8.0', 2)
     add_bullets(doc, [
         'Menu principal com o Ambiente de Trabalho como primeira opção e as automações de planilhas logo abaixo.',
         'Preferências persistentes para abrir WhatsApp, Outlook e Teams no Desktop ou no Chrome.',
@@ -375,6 +375,8 @@ def build():
         'Sincronização do resultado final em Etapa Visita e Status nas inconformidades, com prioridade para o ID do contrato.',
         'Prioridade para informações explicativas registradas nas planilhas diárias.',
         'Apresentação do Rank com painel de veículos ordenado, No Show destacado e inconformidades em faixas azuis.',
+        'Automação de agendamentos sem placa com leitura do WhatsApp, prévia, filtro por data e atualização incremental.',
+        'Backup antes da atualização, preservação das linhas existentes e prevenção de duplicidades por data, horário, cliente e técnico.',
     ])
     add_heading(doc, '1.3 Público e ambiente de uso', 2)
     add_body(doc, 'O software foi projetado para uso local em Windows, com Microsoft Excel instalado. O código-fonte é mantido em repositório público, mas arquivos com dados reais, credenciais, relatórios e informações internas não devem ser versionados.')
@@ -388,6 +390,9 @@ def build():
         ('automacoes/planilha_mae/service.py', 'Validação, criação, atualização, backup e relatório de processamento.'),
         ('automacoes/planilha_mae/engine.py', 'Leitura, normalização, comparação, escrita do Excel e Tabela Dinâmica.'),
         ('automacoes/planilha_mae/theme.py', 'Cores e estilos visuais do módulo.'),
+        ('automacoes/agendamentos_sem_placa/service.py', 'Interpretação das confirmações, comparação, backup e atualização incremental.'),
+        ('automacoes/agendamentos_sem_placa/whatsapp.py', 'Sessão dedicada do WhatsApp Web e leitura automática do grupo.'),
+        ('automacoes/agendamentos_sem_placa/ui.py', 'Seleção da planilha, data de corte, prévia e comando de atualização.'),
         ('automacoes/planilha_rank/ui.py', 'Tela do Gerador de Rank, seleção da origem, período e progresso.'),
         ('automacoes/planilha_rank/service.py', 'Validação, destino e relatório da geração do Rank.'),
         ('automacoes/planilha_rank/engine.py', 'Bases, classificações, planilhas formatadas e quatro Tabelas Dinâmicas.'),
@@ -426,7 +431,7 @@ def build():
         ('Sistema operacional', 'Windows'),
         ('Python', '3.12 ou versão compatível'),
         ('Microsoft Excel', 'Instalado e disponível para automação COM'),
-        ('Pacotes Python', 'openpyxl e pywin32'),
+        ('Pacotes Python', 'openpyxl, pywin32 e selenium'),
     ]:
         cells = req.add_row().cells; cells[0].text=a; cells[1].text=b
     style_table(req, [Cm(5), Cm(10.5)])
@@ -508,12 +513,20 @@ def build():
     add_body(doc, 'Os relatórios são organizados em seções de identificação, arquivos utilizados, resultado resumido, detalhamento do processamento, método de mapeamento quando aplicável e checklist de revisão. Ao finalizar qualquer geração ou atualização, o AutoPlan Hub também exibe um aviso para que o usuário revise dados ausentes, conflitos, totais, associações e detalhes antes de entregar, enviar ou considerar a planilha como versão oficial.')
     add_body(doc, 'A conclusão também reproduz um arquivo WAV da pasta sounds de forma assíncrona. Se o arquivo estiver ausente ou o sistema não conseguir reproduzi-lo, o processamento e a mensagem final continuam normalmente.')
 
-    add_heading(doc, '6 Regras de dados e inconformidades', 1)
-    add_heading(doc, '6.1 Identificação de datas e colunas', 2)
+    add_heading(doc, '6 Agendamentos sem placa', 1)
+    add_heading(doc, '6.1 Leitura automática', 2)
+    add_body(doc, 'O módulo usa uma sessão dedicada do WhatsApp Web. No primeiro uso, o operador lê o QR Code no Chrome; nas leituras seguintes, o perfil salvo mantém a autenticação. O nome inicial do grupo é ORDEM SEM PLACA e pode ser alterado na tela. A importação de uma conversa exportada em TXT e a leitura de texto copiado permanecem disponíveis como alternativas quando o serviço estiver indisponível.')
+    add_heading(doc, '6.2 Interpretação e período', 2)
+    add_body(doc, 'A automação reconhece confirmações com uma data, várias linhas de Data e horário, listas de quantidades por dia e intervalos definidos por até. Períodos são expandidos dia a dia. Somente registros iguais ou posteriores à data de corte informada entram na prévia; datas anteriores são contabilizadas e ignoradas.')
+    add_heading(doc, '6.3 Atualização segura', 2)
+    add_body(doc, 'A prévia apresenta Data, Horário, Cliente e Técnico antes da gravação. No modo Criar, o sistema gera uma nova planilha no padrão do controle. No modo Atualizar, cria um backup e acrescenta somente registros ainda não existentes. Linhas, cores e alterações manuais permanecem intactas. A comparação considera data, horário, cliente e técnico, incluindo abreviações seguras do nome técnico. O operador pode marcar os novos registros em amarelo quando existir diferença de uma hora.')
+
+    add_heading(doc, '7 Regras de dados e inconformidades', 1)
+    add_heading(doc, '7.1 Identificação de datas e colunas', 2)
     add_body(doc, 'O motor aceita nomes de arquivos com datas nos formatos DD-MM, DD-MM-AA e DD-MM-AAAA. Os cabeçalhos são normalizados para absorver diferenças como Tipo de Visita e Tipo visita, Etapa da Visita e Etapa Visita, além de caracteres acentuados danificados por exportações.')
-    add_heading(doc, '6.2 Chave de visita', 2)
+    add_heading(doc, '7.2 Chave de visita', 2)
     add_body(doc, 'O contrato não é usado isoladamente para eliminar duplicidades. Entre as planilhas diárias, a comparação procura o mesmo contrato no mesmo dia e usa placa, tipo de visita e proximidade do horário para escolher o registro correto. Ajustes de até quatro horas são aceitos; diferenças maiores permanecem como visitas distintas para não misturar turnos. Técnico e prestador podem mudar durante o atendimento sem criar uma nova visita.')
-    add_heading(doc, '6.3 Categorias oficiais', 2)
+    add_heading(doc, '7.3 Categorias oficiais', 2)
     categories = [
         ('Reagendamento', 'Lançado pelo supervisor'), ('Reagendamento', 'Cancelado pelo cliente'),
         ('Reagendamento', 'Sem tempo hábil'), ('Reagendamento', 'Veículo Indisponível'),
@@ -532,17 +545,17 @@ def build():
     for group, name in categories:
         cells=cat.add_row().cells; cells[0].text=group; cells[1].text=name
     style_table(cat, [Cm(4.2), Cm(11.3)])
-    add_heading(doc, '6.4 Painel e detalhamento', 2)
+    add_heading(doc, '7.4 Painel e detalhamento', 2)
     add_body(doc, 'O Painel é uma Tabela Dinâmica nativa do Excel, não uma tabela estática. O filtro é disponibilizado no campo Rótulos de Linha. O duplo clique em uma contagem cria uma nova aba de detalhes com os registros que compõem aquele total.')
-    add_heading(doc, '6.5 Resultado e chegada das visitas atrasadas', 2)
+    add_heading(doc, '7.5 Resultado e chegada das visitas atrasadas', 2)
     add_body(doc, 'Para as categorias Atrasado - Técnico informou e Atrasado - Técnico não informou, o motor procura primeiro o ID do contrato no relatório final. Quando o contrato aparece uma única vez, a correspondência é aceita mesmo após uma remarcação de horário. Se houver mais de uma visita do mesmo contrato, data, proximidade do horário, placa e tipo de visita evitam misturar atendimentos diferentes. O resultado operacional mais avançado é gravado igualmente em Etapa Visita e Status somente na cópia de Inconformidades. Uma explicação preenchida em Informações na planilha diária tem prioridade sobre o motivo final e sobre a chegada automática. Se o conteúdo for apenas uma chegada, ele é padronizado como Chegou às 12h35. A linha original da aba diária não é modificada.')
 
-    add_heading(doc, '7 Segurança privacidade e recuperação', 1)
-    add_heading(doc, '7.1 Proteção dos dados', 2)
+    add_heading(doc, '8 Segurança privacidade e recuperação', 1)
+    add_heading(doc, '8.1 Proteção dos dados', 2)
     add_body(doc, 'O projeto deve processar os arquivos somente no computador autorizado. Planilhas, relatórios, backups e dados operacionais não devem ser enviados ao repositório. O arquivo .gitignore bloqueia extensões e pastas de dados mais comuns, mas o responsável deve conferir cada commit antes da publicação.')
-    add_heading(doc, '7.2 Backup', 2)
-    add_body(doc, 'No modo Atualizar, uma cópia é criada antes da gravação. O padrão do nome é nome_original_backup_AAAAMMDD_HHMMSS.extensão. O backup deve ser mantido até a validação do arquivo atualizado.')
-    add_heading(doc, '7.3 Recuperação', 2)
+    add_heading(doc, '8.2 Backup', 2)
+    add_body(doc, 'No modo Atualizar da Planilha Mãe e na automação de agendamentos sem placa, uma cópia é criada antes da gravação. O nome contém a data e a hora da atualização. O backup deve ser mantido até a validação do arquivo atualizado.')
+    add_heading(doc, '8.3 Recuperação', 2)
     add_numbered(doc, [
         'Fechar a Planilha Mãe atualizada no Excel.',
         'Localizar o backup criado na mesma pasta.',
@@ -550,18 +563,18 @@ def build():
         'Renomear ou copiar o backup para o nome oficial somente após confirmar o conteúdo.',
     ])
 
-    add_heading(doc, '7.4 Proteção de dados pessoais e LGPD', 2)
+    add_heading(doc, '8.4 Proteção de dados pessoais e LGPD', 2)
     add_body(doc, 'As planilhas podem conter nomes, identificadores profissionais, horários, clientes e registros de atendimento associados a pessoas naturais. A organização responsável deve definir sua posição como controladora ou operadora, a finalidade e a base legal de cada tratamento, limitar o acesso, estabelecer prazo de retenção e atender os direitos dos titulares. O programa executa processamento local e não elimina essas obrigações.')
     add_body(doc, 'Em conformidade com os princípios de finalidade, necessidade, segurança, prevenção e responsabilização previstos na Lei nº 13.709 de 2018, recomenda-se usar somente os dados necessários, manter o repositório sem planilhas reais, restringir permissões das pastas, conservar backups pelo tempo estritamente necessário e registrar incidentes e correções.')
-    add_heading(doc, '7.5 Segurança da informação e incidentes', 2)
+    add_heading(doc, '8.5 Segurança da informação e incidentes', 2)
     add_body(doc, 'A Lei Geral de Proteção de Dados exige medidas técnicas e administrativas aptas a proteger dados pessoais. A Resolução CD ANPD nº 2 de 2022 e o guia de segurança da ANPD reforçam controles proporcionais ao risco. Para este projeto, isso inclui atualização do Windows e do Excel, contas individuais, bloqueio de tela, antivírus, cópias de segurança protegidas, revisão dos arquivos de saída e comunicação interna imediata em caso de acesso indevido, perda, envio incorreto ou alteração não autorizada.')
     add_body(doc, 'O atualizador aceita somente HTTPS e endereços autorizados do GitHub. A assinatura SHA-256 publicada no manifesto deve ser igual à assinatura calculada após o download. A versão anterior só é removida depois que o novo arquivo estiver completo e validado; falhas preservam o executável atual.')
-    add_heading(doc, '7.6 Propriedade intelectual e licenças', 2)
+    add_heading(doc, '8.6 Propriedade intelectual e licenças', 2)
     add_body(doc, 'O código-fonte é protegido conforme a Lei nº 9.609 de 1998, sem prejuízo da legislação de direitos autorais. A publicação, distribuição ou licenciamento deve respeitar a titularidade definida pelo autor e pela organização. Bibliotecas, ícone, som e demais componentes de terceiros devem manter suas licenças, créditos e condições de uso. A publicidade do código não autoriza o compartilhamento de dados operacionais, dados pessoais ou credenciais.')
-    add_heading(doc, '7.7 Limites e responsabilidade de uso', 2)
+    add_heading(doc, '8.7 Limites e responsabilidade de uso', 2)
     add_body(doc, 'O AutoPlan Hub auxilia a consolidação e a análise, mas não substitui a revisão humana nem constitui decisão automatizada final. Toda planilha deve ser conferida antes da entrega. Links externos são abertos nos serviços escolhidos pelo usuário e continuam sujeitos às políticas, autenticação e disponibilidade de cada fornecedor. Esta documentação é operacional e não substitui avaliação jurídica da organização.')
 
-    add_heading(doc, '8 Testes e controle de qualidade', 1)
+    add_heading(doc, '9 Testes e controle de qualidade', 1)
     tests = [
         ('Sintaxe Python', 'Compilação dos módulos sem erros.'),
         ('Interface', 'Abertura centralizada do menu e da automação; alternância entre Criar e Atualizar.'),
@@ -571,13 +584,14 @@ def build():
         ('Atrasos', 'Resultado e horário são atualizados em Inconformidades sem modificar a aba diária.'),
         ('Privacidade', 'Arquivos reais, backups e relatórios permanecem fora do Git.'),
         ('Planilha Rank', 'Dez abas na ordem prevista, bases técnicas ocultas, quatro painéis dinâmicos e rankings consistentes.'),
+        ('Agendamentos sem placa', 'Datas anteriores ignoradas, duplicidades evitadas, alterações existentes preservadas e backup criado.'),
     ]
     table=doc.add_table(rows=1,cols=2)
     table.rows[0].cells[0].text='Verificação'; table.rows[0].cells[1].text='Critério de aceite'
     for name, criterion in tests:
         cells=table.add_row().cells; cells[0].text=name; cells[1].text=criterion
     style_table(table,[Cm(5.5),Cm(10)])
-    add_heading(doc, '8.1 Lista de validação antes do uso', 2)
+    add_heading(doc, '9.1 Lista de validação antes do uso', 2)
     add_bullets(doc, [
         'Confirmar o mês e o ano selecionados.',
         'Confirmar que todos os arquivos diários foram incluídos.',
@@ -587,10 +601,10 @@ def build():
         'Manter o backup até a aprovação do resultado.',
     ])
 
-    add_heading(doc, '9 Versionamento Git e publicação', 1)
-    add_heading(doc, '9.1 Modelo de versão', 2)
-    add_body(doc, 'O projeto usa versionamento semântico no formato MAJOR.MINOR.PATCH. MAJOR indica mudança incompatível, MINOR indica nova funcionalidade compatível e PATCH indica correção compatível. A versão atual é 0.7.1, que automatiza a consulta periódica de atualizações e apresenta o futuro Cobrador automático como módulo bloqueado.')
-    add_heading(doc, '9.2 Convenção de commits', 2)
+    add_heading(doc, '10 Versionamento Git e publicação', 1)
+    add_heading(doc, '10.1 Modelo de versão', 2)
+    add_body(doc, 'O projeto usa versionamento semântico no formato MAJOR.MINOR.PATCH. MAJOR indica mudança incompatível, MINOR indica nova funcionalidade compatível e PATCH indica correção compatível. A versão atual é 0.8.0, que acrescenta a automação de agendamentos sem placa com leitura automática, prévia e atualização incremental.')
+    add_heading(doc, '10.2 Convenção de commits', 2)
     commits = [
         ('feat:', 'Nova funcionalidade.'), ('fix:', 'Correção de defeito.'),
         ('docs:', 'Documentação.'), ('chore:', 'Configuração, organização ou manutenção sem mudança funcional.'),
@@ -602,7 +616,7 @@ def build():
     for prefix,use in commits:
         cells=table.add_row().cells; cells[0].text=prefix; cells[1].text=use
     style_table(table,[Cm(3.4),Cm(12.1)])
-    add_heading(doc, '9.3 Histórico inicial de commits', 2)
+    add_heading(doc, '10.3 Histórico inicial de commits', 2)
     history = [
         ('dc16b21', 'chore: configura arquivos ignorados do projeto'),
         ('18a5489', 'feat: cria AutoPlan Hub e consolidador de planilha mãe'),
@@ -620,11 +634,11 @@ def build():
     for commit,description in history:
         cells=table.add_row().cells; cells[0].text=commit; cells[1].text=description
     style_table(table,[Cm(3.4),Cm(12.1)])
-    add_heading(doc, '9.4 Publicação no GitHub', 2)
+    add_heading(doc, '10.4 Publicação no GitHub', 2)
     add_body(doc, 'O repositório oficial público está disponível em https://github.com/LeonardoVenom1k/AutoPlan-Hub. Antes de cada envio, o comando git status deve ser revisado para confirmar que não existem planilhas, relatórios, backups, credenciais, dados pessoais ou arquivos temporários preparados para commit.')
 
-    add_heading(doc, '10 Manutenção e evolução', 1)
-    add_heading(doc, '10.1 Onde alterar cada tipo de comportamento', 2)
+    add_heading(doc, '11 Manutenção e evolução', 1)
+    add_heading(doc, '11.1 Onde alterar cada tipo de comportamento', 2)
     maintenance = [
         ('Visual, campos e mensagens', 'ui.py e theme.py'),
         ('Versão, autor, nome e ícones', 'app_info.py'),
@@ -638,7 +652,7 @@ def build():
     for change,location in maintenance:
         cells=table.add_row().cells; cells[0].text=change; cells[1].text=location
     style_table(table,[Cm(7.5),Cm(8)])
-    add_heading(doc, '10.2 Processo recomendado para uma alteração', 2)
+    add_heading(doc, '11.2 Processo recomendado para uma alteração', 2)
     add_numbered(doc, [
         'Criar uma branch com nome curto e descritivo.',
         'Alterar apenas o módulo responsável pelo comportamento.',
@@ -647,7 +661,7 @@ def build():
         'Atualizar este documento e o README quando a mudança afetar o uso ou a arquitetura.',
         'Atualizar APP_VERSION conforme o impacto e criar um commit convencional.',
     ])
-    add_heading(doc, '10.3 Próximas evoluções sugeridas', 2)
+    add_heading(doc, '11.3 Próximas evoluções sugeridas', 2)
     add_bullets(doc, [
         'Empacotamento em executável Windows com ícone próprio.',
         'Instalador e mecanismo de atualização controlada.',
@@ -657,11 +671,11 @@ def build():
         'Cobrador automático com horário definido pelo usuário, empresa obtida da planilha e envio por resposta à confirmação.',
     ])
 
-    add_heading(doc, '10.4 Especificação futura do Cobrador automático', 2)
+    add_heading(doc, '11.4 Especificação futura do Cobrador automático', 2)
     add_body(doc, 'O módulo permanece bloqueado nesta versão. Quando implementado, deverá localizar a confirmação do atendimento, acessar a ação de resposta e enviar a cobrança no horário informado pelo usuário. A mensagem deverá perguntar se o responsável já está a caminho, solicitar a previsão de chegada e incluir a empresa obtida da planilha.')
     add_body(doc, 'Não deverão receber cobrança os registros cancelados por texto ou cor vermelha, os concluídos em verde e os classificados como Aguardando ação gestor. Registros MTS identificados em amarelo deverão ser cobrados uma hora depois do horário programado. Essas regras precisarão de validação em ambiente controlado antes da ativação do módulo.')
 
-    add_heading(doc, '11 Histórico de versões', 1)
+    add_heading(doc, '12 Histórico de versões', 1)
     versions = doc.add_table(rows=1, cols=5)
     for i, value in enumerate(['Software', 'Documento', 'Data', 'Responsável', 'Resumo']):
         versions.rows[0].cells[i].text=value
@@ -687,15 +701,16 @@ def build():
         ['0.6.3','3.3','16/11/2026','Leonardo Aguiar','Menu rolável para evitar corte da parte inferior e manter o rodapé visível sem maximização.'],
         ['0.7.0','4.0','16/11/2026','Leonardo Aguiar','Executável único para Windows e atualização com manifesto público, confirmação e verificação SHA-256.'],
         ['0.7.1','4.1','16/11/2026','Leonardo Aguiar','Verificação automática na abertura e a cada hora, além do Cobrador automático planejado e bloqueado.'],
+        ['0.8.0','5.0','18/11/2026','Leonardo Aguiar','Leitura automática de confirmações sem placa, filtro por data, prévia e atualização incremental com backup.'],
     ]:
         row=versions.add_row().cells
         for i,value in enumerate(values): row[i].text=value
     style_table(versions,[Cm(1.8),Cm(2.4),Cm(2.4),Cm(3.6),Cm(5.3)])
-    add_heading(doc, '11.1 Regra de atualização deste documento', 2)
+    add_heading(doc, '12.1 Regra de atualização deste documento', 2)
     add_body(doc, 'Toda versão funcional que alterar o comportamento, a interface, a arquitetura, as dependências ou as regras de dados deve gerar uma nova linha no histórico. Correções apenas textuais podem incrementar somente a versão do documento.')
 
     doc.add_page_break()
-    add_heading(doc, '12 Referências', 1)
+    add_heading(doc, '13 Referências', 1)
     references = [
         'ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. ABNT NBR 14724: informação e documentação, trabalhos acadêmicos, apresentação. Rio de Janeiro: ABNT.',
         'ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. ABNT NBR 6023: informação e documentação, referências, elaboração. Rio de Janeiro: ABNT.',

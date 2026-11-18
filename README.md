@@ -6,7 +6,7 @@ Central local de automações para rotinas operacionais.
 
 **Repositório oficial:** [github.com/LeonardoVenom1k/AutoPlan-Hub](https://github.com/LeonardoVenom1k/AutoPlan-Hub)
 
-**Versão:** 0.7.1
+**Versão:** 0.8.0
 **Desenvolvido por:** Leonardo Aguiar
 
 ## Automações disponíveis
@@ -93,6 +93,20 @@ Empresa: (empresa obtida da planilha)
 - Reproduz um som de notificação ao concluir as automações de Planilha Mãe e Planilha Rank.
 - Identifica a entrada mensal como o relatório final mais recente usado para comparar resultados e horários, permitindo atualizações feitas aos poucos.
 
+### Agendamentos sem placa
+
+- Usa uma sessão própria do WhatsApp Web e mantém o login salvo após a primeira leitura do QR Code.
+- Localiza automaticamente o grupo configurado, com `ORDEM SEM PLACA` como nome inicial.
+- Lê confirmações com uma data, várias datas, listas diárias ou períodos definidos por `até`.
+- Considera somente a data de corte informada e ignora agendamentos anteriores.
+- Exibe uma prévia com Data, Horário, Cliente e Técnico antes de modificar a planilha.
+- Oferece os modos `Criar nova planilha` e `Atualizar uma planilha existente`.
+- Acrescenta apenas registros novos e preserva linhas, cores e alterações manuais existentes.
+- Reconhece abreviações seguras do nome do técnico para evitar duplicações.
+- Permite marcar novos registros em amarelo quando houver diferença de uma hora.
+- Cria um backup antes de atualizar a planilha escolhida.
+- Mantém importação por conversa exportada em TXT e texto copiado como alternativas de recuperação.
+
 ## Requisitos
 
 - Windows.
@@ -116,7 +130,7 @@ Também é possível abrir pelo arquivo `Abrir AutoPlan Hub.bat`.
 ## Executável e atualizações
 
 - O executável pronto para Windows fica na pasta [`executavel`](executavel/).
-- O número da versão faz parte do nome, por exemplo `AutoPlan-Hub-v0.7.0.exe`.
+- O número da versão faz parte do nome, por exemplo `AutoPlan-Hub-v0.8.0.exe`.
 - O botão pequeno no rodapé consulta o `manifest.json` publicado no GitHub.
 - A consulta é feita automaticamente ao abrir o programa e repetida a cada uma hora enquanto ele permanecer aberto.
 - Verde significa que a versão instalada é a mais recente e o botão permanece bloqueado.
@@ -137,10 +151,14 @@ automacoes/
 │   ├── service.py  # criação, atualização, backup e relatório
 │   ├── theme.py    # cores e estilos da interface
 │   └── ui.py       # tela do consolidador
-└── planilha_rank/
+├── planilha_rank/
     ├── engine.py   # bases, rankings, formatação e Tabelas Dinâmicas
     ├── service.py  # validação, destino e relatório de processamento
     └── ui.py       # tela independente do gerador de Rank
+└── agendamentos_sem_placa/
+    ├── service.py  # leitura, comparação e atualização segura do controle
+    ├── whatsapp.py # sessão dedicada e leitura automática do grupo
+    └── ui.py       # prévia, período, planilha e atualização
 atualizacao/
 └── service.py      # consulta, validação, download e substituição do executável
 executavel/

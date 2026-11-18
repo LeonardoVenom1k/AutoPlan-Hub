@@ -114,6 +114,22 @@ class AutoPlanHub(tk.Tk):
                    command=self.open_rank).grid(row=0, column=1, rowspan=2, padx=(25, 0))
         rank_card.columnconfigure(0, weight=1)
 
+        no_plate_card = tk.Frame(content, bg='white', highlightbackground='#C9D5E3',
+                                 highlightthickness=1, padx=22, pady=20)
+        no_plate_card.pack(fill='x', anchor='n', pady=(14, 0))
+        tk.Label(no_plate_card, text='Agendamentos sem placa', bg='white', fg='#17365D',
+                 font=('Segoe UI', 15, 'bold')).grid(row=0, column=0, sticky='w')
+        tk.Label(
+            no_plate_card,
+            text=('Busca confirmações no grupo do WhatsApp e acrescenta somente os novos '
+                  'agendamentos à planilha de controle.'),
+            bg='white', fg='#4B5563', font=('Segoe UI', 10),
+            wraplength=600, justify='left',
+        ).grid(row=1, column=0, sticky='w', pady=(5, 14))
+        ttk.Button(no_plate_card, text='Abrir automação', style='Hub.TButton',
+                   command=self.open_no_plate).grid(row=0, column=1, rowspan=2, padx=(25, 0))
+        no_plate_card.columnconfigure(0, weight=1)
+
         planned = tk.Frame(content, bg='#EEF3F8')
         planned.pack(fill='x', anchor='n', pady=(14, 0))
         planned.columnconfigure(0, weight=1)
@@ -293,6 +309,18 @@ class AutoPlanHub(tk.Tk):
         except Exception as exc:
             messagebox.showerror('Não foi possível abrir', f'Falha ao abrir a automação:\n{exc}')
 
+    def open_no_plate(self):
+        module = APP_DIR / 'automacoes' / 'agendamentos_sem_placa' / 'ui.py'
+        if not getattr(sys, 'frozen', False) and not module.is_file():
+            messagebox.showerror('Automação não encontrada',
+                                 'O módulo de Agendamentos sem placa não foi encontrado.')
+            return
+        try:
+            self._launch_module(
+                'automacoes.agendamentos_sem_placa.ui', '--agendamentos-sem-placa')
+        except Exception as exc:
+            messagebox.showerror('Não foi possível abrir', f'Falha ao abrir a automação:\n{exc}')
+
     @staticmethod
     def _launch_module(module, frozen_argument):
         if getattr(sys, 'frozen', False):
@@ -313,6 +341,9 @@ def run():
     elif argument == '--planilha-rank':
         from automacoes.planilha_rank.ui import RankWindow
         RankWindow().mainloop()
+    elif argument == '--agendamentos-sem-placa':
+        from automacoes.agendamentos_sem_placa.ui import NoPlateWindow
+        NoPlateWindow().mainloop()
     else:
         AutoPlanHub().mainloop()
 
