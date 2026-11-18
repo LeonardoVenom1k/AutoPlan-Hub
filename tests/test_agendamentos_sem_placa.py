@@ -1,9 +1,11 @@
 from datetime import date, datetime, time
+from zipfile import ZipFile
 
 from openpyxl import Workbook, load_workbook
 
 from automacoes.agendamentos_sem_placa.service import (
-    Appointment, ParseResult, create_workbook, parse_confirmations, update_workbook,
+    Appointment, ParseResult, create_workbook, parse_confirmations,
+    delete_exported_chat, read_exported_chat, update_workbook,
 )
 
 
@@ -115,6 +117,39 @@ def test_truncated_technician_name_does_not_duplicate_same_appointment(tmp_path)
 
     assert result.added == 0
     assert result.duplicates == 1
+
+
+def test_reads_whatsapp_export_directly_from_zip(tmp_path):
+    path = tmp_path / 'Conversa do WhatsApp.zip'
+    with ZipFile(path, 'w') as archive:
+        archive.writestr('_chat.txt', MESSAGES.encode('utf-8'))
+        archive.writestr('imagem.jpg', b'not-an-image')
+
+    text = read_exported_chat(path)
+
+    assert 'CONFIRMAÇÃO DE AGENDAMENTO' in text
+
+
+def test_deletes_only_selected_txt_or_zip(tmp_path):
+    exported = tmp_path / 'conversa.txt'
+    exported.write_text('mensagens', encoding='utf-8')
+
+    delete_exported_chat(exported)
+
+    assert not exported.exists()
+
+
+def test_refuses_to_delete_non_chat_file(tmp_path):
+    workbook = tmp_path / 'controle.xlsx'
+    workbook.write_bytes(b'keep-me')
+
+    try:
+        delete_exported_chat(workbook)
+    except ValueError as exc:
+        assert 'somente a conversa TXT ou ZIP' in str(exc)
+    else:
+        raise AssertionError('A exclusão de arquivo não TXT/ZIP deveria ser recusada.')
+    assert workbook.exists()
 
 
 def test_create_workbook_uses_control_layout(tmp_path):

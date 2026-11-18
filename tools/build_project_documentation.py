@@ -327,7 +327,7 @@ def build():
     add_heading(doc, 'Apresentação', 1)
     add_body(doc, 'Este documento registra a finalidade, a arquitetura, as regras de funcionamento, os procedimentos de uso e o histórico de versões do AutoPlan Hub. Ele serve como referência para operação, manutenção, evolução e publicação controlada do projeto em um repositório público.')
     add_body(doc, 'Repositório oficial: https://github.com/LeonardoVenom1k/AutoPlan-Hub')
-    add_body(doc, 'A versão 0.8.0 acrescenta o controle de agendamentos sem placa. O módulo lê confirmações de um grupo do WhatsApp por uma sessão dedicada, filtra datas, apresenta uma prévia e atualiza a planilha sem apagar registros ou alterações manuais.')
+    add_body(doc, 'A versão 0.8.0 acrescenta o controle de agendamentos sem placa. O módulo importa a conversa exportada do WhatsApp em TXT ou ZIP, filtra datas, apresenta uma prévia e atualiza a planilha sem apagar registros ou alterações manuais.')
 
     doc.add_page_break()
     p = doc.add_paragraph()
@@ -375,7 +375,7 @@ def build():
         'Sincronização do resultado final em Etapa Visita e Status nas inconformidades, com prioridade para o ID do contrato.',
         'Prioridade para informações explicativas registradas nas planilhas diárias.',
         'Apresentação do Rank com painel de veículos ordenado, No Show destacado e inconformidades em faixas azuis.',
-        'Automação de agendamentos sem placa com leitura do WhatsApp, prévia, filtro por data e atualização incremental.',
+        'Automação de agendamentos sem placa com importação de TXT ou ZIP, prévia, filtro por data e atualização incremental.',
         'Backup antes da atualização, preservação das linhas existentes e prevenção de duplicidades por data, horário, cliente e técnico.',
     ])
     add_heading(doc, '1.3 Público e ambiente de uso', 2)
@@ -391,7 +391,7 @@ def build():
         ('automacoes/planilha_mae/engine.py', 'Leitura, normalização, comparação, escrita do Excel e Tabela Dinâmica.'),
         ('automacoes/planilha_mae/theme.py', 'Cores e estilos visuais do módulo.'),
         ('automacoes/agendamentos_sem_placa/service.py', 'Interpretação das confirmações, comparação, backup e atualização incremental.'),
-        ('automacoes/agendamentos_sem_placa/whatsapp.py', 'Sessão dedicada do WhatsApp Web e leitura automática do grupo.'),
+        ('automacoes/agendamentos_sem_placa/whatsapp.py', 'Abertura do WhatsApp Desktop ou Web escolhido pelo operador.'),
         ('automacoes/agendamentos_sem_placa/ui.py', 'Seleção da planilha, data de corte, prévia e comando de atualização.'),
         ('automacoes/planilha_rank/ui.py', 'Tela do Gerador de Rank, seleção da origem, período e progresso.'),
         ('automacoes/planilha_rank/service.py', 'Validação, destino e relatório da geração do Rank.'),
@@ -431,7 +431,7 @@ def build():
         ('Sistema operacional', 'Windows'),
         ('Python', '3.12 ou versão compatível'),
         ('Microsoft Excel', 'Instalado e disponível para automação COM'),
-        ('Pacotes Python', 'openpyxl, pywin32 e selenium'),
+        ('Pacotes Python', 'openpyxl e pywin32'),
     ]:
         cells = req.add_row().cells; cells[0].text=a; cells[1].text=b
     style_table(req, [Cm(5), Cm(10.5)])
@@ -514,8 +514,8 @@ def build():
     add_body(doc, 'A conclusão também reproduz um arquivo WAV da pasta sounds de forma assíncrona. Se o arquivo estiver ausente ou o sistema não conseguir reproduzi-lo, o processamento e a mensagem final continuam normalmente.')
 
     add_heading(doc, '6 Agendamentos sem placa', 1)
-    add_heading(doc, '6.1 Leitura automática', 2)
-    add_body(doc, 'O módulo usa uma sessão dedicada do WhatsApp Web. No primeiro uso, o operador lê o QR Code no Chrome; nas leituras seguintes, o perfil salvo mantém a autenticação. O nome inicial do grupo é ORDEM SEM PLACA e pode ser alterado na tela. A importação de uma conversa exportada em TXT e a leitura de texto copiado permanecem disponíveis como alternativas quando o serviço estiver indisponível.')
+    add_heading(doc, '6.1 Origem da conversa', 2)
+    add_body(doc, 'O operador escolhe entre WhatsApp Desktop e WhatsApp Web, e a preferência fica salva. O botão Abrir WhatsApp usa o aplicativo escolhido sem encerrar ou substituir uma sessão existente. A entrada padrão da automação é uma conversa exportada em TXT ou ZIP. O AutoPlan Hub não pesquisa nem coleta diretamente mensagens da conta. Depois que a planilha é criada ou atualizada com sucesso, o arquivo exportado é apagado; em caso de erro, ele permanece disponível para uma nova tentativa.')
     add_heading(doc, '6.2 Interpretação e período', 2)
     add_body(doc, 'A automação reconhece confirmações com uma data, várias linhas de Data e horário, listas de quantidades por dia e intervalos definidos por até. Períodos são expandidos dia a dia. Somente registros iguais ou posteriores à data de corte informada entram na prévia; datas anteriores são contabilizadas e ignoradas.')
     add_heading(doc, '6.3 Atualização segura', 2)
@@ -603,7 +603,7 @@ def build():
 
     add_heading(doc, '10 Versionamento Git e publicação', 1)
     add_heading(doc, '10.1 Modelo de versão', 2)
-    add_body(doc, 'O projeto usa versionamento semântico no formato MAJOR.MINOR.PATCH. MAJOR indica mudança incompatível, MINOR indica nova funcionalidade compatível e PATCH indica correção compatível. A versão atual é 0.8.0, que acrescenta a automação de agendamentos sem placa com leitura automática, prévia e atualização incremental.')
+    add_body(doc, 'O projeto usa versionamento semântico no formato MAJOR.MINOR.PATCH. MAJOR indica mudança incompatível, MINOR indica nova funcionalidade compatível e PATCH indica correção compatível. A versão atual é 0.8.0, que acrescenta a automação de agendamentos sem placa com importação de conversa exportada, prévia e atualização incremental.')
     add_heading(doc, '10.2 Convenção de commits', 2)
     commits = [
         ('feat:', 'Nova funcionalidade.'), ('fix:', 'Correção de defeito.'),
@@ -701,7 +701,7 @@ def build():
         ['0.6.3','3.3','16/11/2026','Leonardo Aguiar','Menu rolável para evitar corte da parte inferior e manter o rodapé visível sem maximização.'],
         ['0.7.0','4.0','16/11/2026','Leonardo Aguiar','Executável único para Windows e atualização com manifesto público, confirmação e verificação SHA-256.'],
         ['0.7.1','4.1','16/11/2026','Leonardo Aguiar','Verificação automática na abertura e a cada hora, além do Cobrador automático planejado e bloqueado.'],
-        ['0.8.0','5.0','18/11/2026','Leonardo Aguiar','Leitura automática de confirmações sem placa, filtro por data, prévia e atualização incremental com backup.'],
+        ['0.8.0','5.0','18/11/2026','Leonardo Aguiar','Importação de conversa TXT ou ZIP, filtro por data, prévia e atualização incremental com backup.'],
     ]:
         row=versions.add_row().cells
         for i,value in enumerate(values): row[i].text=value

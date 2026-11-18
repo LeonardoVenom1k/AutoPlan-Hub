@@ -6,15 +6,14 @@ import queue
 import threading
 import tkinter as tk
 from datetime import date, datetime
-from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from app_info import (APP_AUTHOR, APP_NAME, APP_VERSION, REVIEW_NOTICE,
                       apply_window_icon, center_window, play_notification_sound)
 from automacoes.planilha_mae.theme import COLORS, configure_styles
-from .service import (ParseResult, create_workbook, load_config, parse_confirmations,
-                      save_config, update_workbook)
-from .whatsapp import open_whatsapp, read_group_messages
+from .service import (ParseResult, create_workbook, delete_exported_chat, load_config,
+                      parse_confirmations, read_exported_chat, save_config, update_workbook)
+from .whatsapp import open_whatsapp
 
 
 class NoPlateWindow(tk.Tk):
@@ -29,7 +28,10 @@ class NoPlateWindow(tk.Tk):
         saved = load_config()
         self.workbook_path = tk.StringVar(value=saved.get('workbook', ''))
         self.mode = tk.StringVar(value=saved.get('mode', 'create'))
-        self.group_name = tk.StringVar(value=saved.get('group_name', 'ORDEM SEM PLACA'))
+        stored_source = saved.get('whatsapp_mode', 'web')
+        self.whatsapp_mode = tk.StringVar(
+            value='desktop' if stored_source == 'desktop' else 'web')
+        self.chat_export_path = tk.StringVar()
         self.cutoff = tk.StringVar(value=date.today().strftime('%d/%m/%Y'))
         self.mark_yellow = tk.BooleanVar(value=False)
         self.events: queue.Queue = queue.Queue()
@@ -50,7 +52,7 @@ class NoPlateWindow(tk.Tk):
                  font=('Segoe UI', 20, 'bold')).pack(anchor='w')
         tk.Label(
             header,
-            text='Leia as confirmações do grupo e acrescente somente os novos atendimentos ao controle.',
+            text='Importe a conversa exportada e acrescente somente os novos atendimentos ao controle.',
             bg=COLORS['navy'], fg='#D9EAF7', font=('Segoe UI', 10),
         ).pack(anchor='w', pady=(3, 0))
 
@@ -76,24 +78,28 @@ class NoPlateWindow(tk.Tk):
         canvas.bind('<Configure>', lambda event: canvas.itemconfigure(window, width=event.width))
 
         source = self._card(shell, '1. Origem das confirmações')
-        ttk.Label(source, text='Nome do grupo', style='Card.TLabel').grid(row=1, column=0, sticky='w')
-        ttk.Entry(source, textvariable=self.group_name).grid(
-            row=1, column=1, sticky='ew', padx=(10, 10))
+        ttk.Radiobutton(source, text='WhatsApp Desktop', variable=self.whatsapp_mode,
+                        value='desktop', command=self._save_preferences).grid(
+            row=1, column=0, sticky='w')
+        ttk.Radiobutton(source, text='WhatsApp Web', variable=self.whatsapp_mode,
+                        value='web', command=self._save_preferences).grid(
+            row=1, column=1, sticky='w', padx=(10, 0))
+        ttk.Label(source, text='Conversa exportada', style='Card.TLabel').grid(
+            row=2, column=0, sticky='w', pady=(10, 0))
+        ttk.Entry(source, textvariable=self.chat_export_path, state='readonly').grid(
+            row=2, column=1, columnspan=2, sticky='ew', padx=(10, 10), pady=(10, 0))
         self.read_button = ttk.Button(
-            source, text='Buscar automaticamente', style='Primary.TButton', command=self._read_whatsapp)
-        self.read_button.grid(row=1, column=2, padx=(0, 8))
+            source, text='Selecionar TXT ou ZIP', style='Primary.TButton',
+            command=self._import_exported)
+        self.read_button.grid(row=2, column=3, pady=(10, 0))
         ttk.Button(source, text='Abrir WhatsApp', command=self._open_whatsapp).grid(
             row=1, column=3)
         ttk.Label(
             source,
-            text=('No primeiro uso, leia o QR Code no Chrome. Depois, a sessão fica salva. '
-                  'A importação de conversa em TXT fica disponível como alternativa.'),
+            text=('Exporte a conversa do grupo e selecione o arquivo TXT ou ZIP. Depois que a '
+                  'planilha for concluída, o arquivo exportado será apagado automaticamente.'),
             style='Muted.TLabel', wraplength=760, justify='left',
-        ).grid(row=2, column=0, columnspan=4, sticky='w', pady=(8, 8))
-        ttk.Button(source, text='Importar conversa TXT', command=self._import_txt).grid(
-            row=3, column=0, sticky='w')
-        ttk.Button(source, text='Usar texto copiado (alternativa)', command=self._read_clipboard).grid(
-            row=3, column=1, sticky='w', padx=(10, 0))
+        ).grid(row=3, column=0, columnspan=4, sticky='w', pady=(8, 8))
 
         target = self._card(shell, '2. Planilha e período')
         ttk.Radiobutton(target, text='Criar nova planilha', variable=self.mode,
@@ -130,7 +136,7 @@ class NoPlateWindow(tk.Tk):
         self.tree.grid(row=1, column=0, columnspan=3, sticky='nsew')
         tree_scroll.grid(row=1, column=3, sticky='ns')
         preview.rowconfigure(1, weight=1)
-        self.status = ttk.Label(preview, text='Aguardando leitura do grupo.', style='Muted.TLabel')
+        self.status = ttk.Label(preview, text='Aguardando a conversa exportada.', style='Muted.TLabel')
         self.status.grid(row=2, column=0, columnspan=4, sticky='w', pady=(8, 0))
 
     def _build_footer(self):
@@ -172,77 +178,40 @@ class NoPlateWindow(tk.Tk):
 
     def _save_preferences(self):
         save_config({
-            'whatsapp_mode': 'automatic_web',
+            'whatsapp_mode': self.whatsapp_mode.get(),
             'workbook': self.workbook_path.get().strip(),
-            'group_name': self.group_name.get().strip() or 'ORDEM SEM PLACA',
             'mode': self.mode.get(),
         })
-
-    def _read_whatsapp(self):
-        if self.worker and self.worker.is_alive():
-            return
-        try:
-            cutoff = self._cutoff_date()
-        except ValueError as exc:
-            messagebox.showerror('Confira o período', str(exc))
-            return
-        self._save_preferences()
-        self.read_button.state(['disabled'])
-        self.update_button.state(['disabled'])
-        self.status.config(text='Iniciando leitura automática...')
-        self.worker = threading.Thread(
-            target=self._whatsapp_worker,
-            args=(self.group_name.get().strip() or 'ORDEM SEM PLACA', cutoff), daemon=True)
-        self.worker.start()
 
     def _open_whatsapp(self):
         if self.worker and self.worker.is_alive():
             return
-        self.status.config(text='Abrindo a sessão do WhatsApp...')
-        self.worker = threading.Thread(target=self._open_whatsapp_worker, daemon=True)
+        self.status.config(text='Abrindo o WhatsApp escolhido...')
+        self.worker = threading.Thread(
+            target=self._open_whatsapp_worker, args=(self.whatsapp_mode.get(),), daemon=True)
         self.worker.start()
 
-    def _open_whatsapp_worker(self):
+    def _open_whatsapp_worker(self, mode):
         try:
-            open_whatsapp()
-            self.events.put(('status', 'WhatsApp aberto. Leia o QR Code se for o primeiro uso.'))
+            open_whatsapp(mode)
+            message = ('WhatsApp Desktop aberto com a sessão atual.' if mode == 'desktop'
+                       else 'WhatsApp Web aberto no navegador padrão.')
+            self.events.put(('status', message))
         except Exception as exc:
             self.events.put(('error', exc))
 
-    def _whatsapp_worker(self, group_name, cutoff):
-        try:
-            text = read_group_messages(
-                group_name, lambda message: self.events.put(('status', message)))
-            parsed = parse_confirmations(text, cutoff)
-            self.events.put(('parsed', parsed))
-        except Exception as exc:
-            self.events.put(('error', exc))
-
-    def _import_txt(self):
+    def _import_exported(self):
         path = filedialog.askopenfilename(
-            title='Selecione a conversa exportada', filetypes=[('Texto', '*.txt')])
+            title='Selecione a conversa exportada',
+            filetypes=[('Conversa do WhatsApp', '*.txt *.zip'), ('Texto', '*.txt'), ('ZIP', '*.zip')])
         if not path:
             return
         try:
-            raw = Path(path).read_bytes()
-            for encoding in ('utf-8-sig', 'utf-8', 'cp1252'):
-                try:
-                    text = raw.decode(encoding)
-                    break
-                except UnicodeDecodeError:
-                    continue
-            else:
-                raise ValueError('Não foi possível identificar a codificação do arquivo TXT.')
+            text = read_exported_chat(path)
+            self.chat_export_path.set(path)
             self._show_parsed(parse_confirmations(text, self._cutoff_date()))
         except Exception as exc:
             messagebox.showerror('Falha na importação', str(exc))
-
-    def _read_clipboard(self):
-        try:
-            text = self.clipboard_get()
-            self._show_parsed(parse_confirmations(text, self._cutoff_date()))
-        except Exception as exc:
-            messagebox.showerror('Falha na leitura', str(exc))
 
     def _show_parsed(self, parsed):
         self.parsed = parsed
@@ -279,12 +248,24 @@ class NoPlateWindow(tk.Tk):
         self.update_button.state(['disabled'])
         warning_text = '\n'.join(result.warnings[:5]) or 'Nenhum aviso.'
         backup_text = str(result.backup) if result.backup else 'Não se aplica à criação.'
+        removal_text = 'Nenhum arquivo de conversa foi informado.'
+        exported = self.chat_export_path.get().strip()
+        if exported:
+            try:
+                delete_exported_chat(exported)
+                self.chat_export_path.set('')
+                removal_text = 'O arquivo TXT ou ZIP da conversa foi apagado.'
+            except OSError as exc:
+                removal_text = (
+                    'A planilha foi concluída, mas o arquivo da conversa não pôde ser apagado: '
+                    f'{exc}')
         messagebox.showwarning(
             'Planilha concluída — revisão necessária',
             f'Novos registros: {result.added}\n'
             f'Já existentes: {result.duplicates}\n'
             f'Datas antigas ignoradas: {result.ignored_old}\n\n'
             f'Backup: {backup_text}\n\n'
+            f'{removal_text}\n\n'
             f'Avisos:\n{warning_text}\n\n{REVIEW_NOTICE}',
         )
 
@@ -294,20 +275,16 @@ class NoPlateWindow(tk.Tk):
                 event = self.events.get_nowait()
                 if event[0] == 'status':
                     self.status.config(text=event[1])
-                elif event[0] == 'parsed':
-                    self.read_button.state(['!disabled'])
-                    self._show_parsed(event[1])
                 elif event[0] == 'error':
-                    self.read_button.state(['!disabled'])
-                    self.status.config(text='A leitura automática não foi concluída.')
-                    messagebox.showerror('Falha ao ler o WhatsApp', str(event[1]))
+                    self.status.config(text='Não foi possível abrir o WhatsApp.')
+                    messagebox.showerror('Falha ao abrir o WhatsApp', str(event[1]))
         except queue.Empty:
             pass
         self.after(120, self._poll_events)
 
     def _back_to_menu(self):
         if self.worker and self.worker.is_alive():
-            messagebox.showwarning('Leitura em andamento', 'Aguarde a leitura terminar.')
+            messagebox.showwarning('Abertura em andamento', 'Aguarde o WhatsApp abrir.')
             return
         self.destroy()
 

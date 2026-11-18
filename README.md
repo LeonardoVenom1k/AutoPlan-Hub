@@ -95,8 +95,10 @@ Empresa: (empresa obtida da planilha)
 
 ### Agendamentos sem placa
 
-- Usa uma sessão própria do WhatsApp Web e mantém o login salvo após a primeira leitura do QR Code.
-- Localiza automaticamente o grupo configurado, com `ORDEM SEM PLACA` como nome inicial.
+- Permite escolher entre WhatsApp Desktop e WhatsApp Web e salva essa preferência.
+- Abre o aplicativo escolhido sem desconectar nem substituir a sessão existente.
+- Usa como entrada padrão a conversa exportada em TXT ou ZIP.
+- Apaga o arquivo exportado somente depois que a planilha é criada ou atualizada com sucesso.
 - Lê confirmações com uma data, várias datas, listas diárias ou períodos definidos por `até`.
 - Considera somente a data de corte informada e ignora agendamentos anteriores.
 - Exibe uma prévia com Data, Horário, Cliente e Técnico antes de modificar a planilha.
@@ -105,7 +107,7 @@ Empresa: (empresa obtida da planilha)
 - Reconhece abreviações seguras do nome do técnico para evitar duplicações.
 - Permite marcar novos registros em amarelo quando houver diferença de uma hora.
 - Cria um backup antes de atualizar a planilha escolhida.
-- Mantém importação por conversa exportada em TXT e texto copiado como alternativas de recuperação.
+- Não tenta pesquisar nem coletar diretamente as mensagens da conta do WhatsApp.
 
 ## Requisitos
 
@@ -157,7 +159,7 @@ automacoes/
     └── ui.py       # tela independente do gerador de Rank
 └── agendamentos_sem_placa/
     ├── service.py  # leitura, comparação e atualização segura do controle
-    ├── whatsapp.py # sessão dedicada e leitura automática do grupo
+    ├── whatsapp.py # abertura do WhatsApp Desktop ou Web escolhido
     └── ui.py       # prévia, período, planilha e atualização
 atualizacao/
 └── service.py      # consulta, validação, download e substituição do executável

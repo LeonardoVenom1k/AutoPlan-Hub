@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import unicodedata
+import zipfile
 from copy import copy
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
@@ -49,8 +50,7 @@ class UpdateResult:
 
 def load_config() -> dict:
     default = {
-        'whatsapp_mode': 'automatic_web', 'workbook': '',
-        'group_name': 'ORDEM SEM PLACA', 'mode': 'create',
+        'whatsapp_mode': 'desktop', 'workbook': '', 'mode': 'create',
     }
     try:
         stored = json.loads(CONFIG_FILE.read_text(encoding='utf-8'))
@@ -63,6 +63,40 @@ def load_config() -> dict:
 def save_config(config: dict) -> None:
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
     CONFIG_FILE.write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding='utf-8')
+
+
+def _decode_chat(raw: bytes) -> str:
+    for encoding in ('utf-8-sig', 'utf-8', 'cp1252'):
+        try:
+            return raw.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError('Não foi possível identificar a codificação da conversa exportada.')
+
+
+def read_exported_chat(path: str | Path) -> str:
+    """Lê um TXT ou o arquivo de conversa contido no ZIP exportado pelo WhatsApp."""
+    source = Path(path)
+    if source.suffix.lower() == '.txt':
+        return _decode_chat(source.read_bytes())
+    if source.suffix.lower() != '.zip':
+        raise ValueError('Selecione uma conversa exportada em TXT ou ZIP.')
+    with zipfile.ZipFile(source) as archive:
+        text_files = [name for name in archive.namelist()
+                      if name.lower().endswith('.txt') and not name.endswith('/')]
+        if not text_files:
+            raise ValueError('O ZIP não contém um arquivo TXT de conversa.')
+        preferred = next((name for name in text_files
+                          if Path(name).name.casefold() in {'_chat.txt', 'conversa.txt'}), text_files[0])
+        return _decode_chat(archive.read(preferred))
+
+
+def delete_exported_chat(path: str | Path) -> None:
+    """Apaga somente o TXT/ZIP selecionado, após a planilha ser concluída."""
+    source = Path(path)
+    if source.suffix.lower() not in {'.txt', '.zip'}:
+        raise ValueError('Por segurança, somente a conversa TXT ou ZIP pode ser apagada.')
+    source.unlink()
 
 
 def _clean_text(value: str) -> str:
