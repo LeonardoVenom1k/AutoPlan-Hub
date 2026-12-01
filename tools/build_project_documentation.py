@@ -234,7 +234,7 @@ def configure_document(doc):
     table.columns[0].width = Cm(12.5)
     table.columns[1].width = Cm(4.1)
     left = table.cell(0, 0).paragraphs[0]
-    left.add_run('Leonardo Aguiar   |   AutoPlan Hub 0.9.1').font.size = Pt(8.5)
+    left.add_run('Leonardo Aguiar   |   AutoPlan Hub 0.9.2').font.size = Pt(8.5)
     left.runs[0].font.color.rgb = RGBColor.from_string(MUTED)
     add_page_number(table.cell(0, 1).paragraphs[0])
     set_table_borders(table, color='FFFFFF', size='0')
@@ -276,7 +276,7 @@ def build():
     doc.add_paragraph()
     cover = doc.add_table(rows=4, cols=2)
     cover_data = [
-        ('Versão do software', '0.9.1'),
+        ('Versão do software', '0.9.2'),
         ('Versão do documento', '6.0'),
         ('Responsável', 'Leonardo Aguiar'),
         ('Data de emissão', '1 de dezembro de 2026'),
@@ -327,7 +327,7 @@ def build():
     add_heading(doc, 'Apresentação', 1)
     add_body(doc, 'Este documento registra a finalidade, a arquitetura, as regras de funcionamento, os procedimentos de uso e o histórico de versões do AutoPlan Hub. Ele serve como referência para operação, manutenção, evolução e publicação controlada do projeto em um repositório público.')
     add_body(doc, 'Repositório oficial: https://github.com/LeonardoVenom1k/AutoPlan-Hub')
-    add_body(doc, 'A versão 0.9.1 torna obrigatório o relatório final mais recente no Gerador de Planilha Rank. Antes de montar rankings e painéis, o sistema compara a Planilha Mãe com essa fonte para atualizar resultados, horários e inconformidades pelo ID do contrato, inclusive quando houve troca de técnico ou remarcação segura.')
+    add_body(doc, 'A versão 0.9.2 mantém somente uma tela do AutoPlan Hub visível por vez. Ao abrir uma automação, configuração ou ajuda, o menu é ocultado e reaparece automaticamente quando a janela atual é fechada.')
 
     doc.add_page_break()
     p = doc.add_paragraph()
@@ -343,7 +343,7 @@ def build():
     add_heading(doc, '1 Visão geral do produto', 1)
     add_heading(doc, '1.1 Objetivo', 2)
     add_body(doc, 'O AutoPlan Hub centraliza automações operacionais em uma única interface. Cada automação é isolada em seu próprio módulo, o que reduz o impacto de mudanças, facilita testes e permite acrescentar novas funções sem transformar o projeto em um único arquivo difícil de manter.')
-    add_heading(doc, '1.2 Escopo da versão 0.9.1', 2)
+    add_heading(doc, '1.2 Escopo da versão 0.9.2', 2)
     add_bullets(doc, [
         'Menu principal com o Ambiente de Trabalho como primeira opção e as automações de planilhas logo abaixo.',
         'Preferências persistentes para abrir WhatsApp, Outlook e Teams no Desktop ou no Chrome.',
@@ -442,7 +442,7 @@ def build():
     r = p.add_run('python -m pip install -r requirements.txt')
     r.font.name = 'Consolas'; r.font.size = Pt(9.5)
     add_heading(doc, '3.3 Inicialização', 2)
-    add_body(doc, 'O usuário pode abrir o arquivo Abrir AutoPlan Hub.bat ou executar python main.py. O menu permanece aberto quando uma automação é iniciada. O botão Voltar ao menu fecha somente o módulo atual.')
+    add_body(doc, 'O usuário pode abrir o arquivo Abrir AutoPlan Hub.bat ou executar python main.py. Quando uma automação, configuração ou ajuda é iniciada, o menu é ocultado. Ao fechar o módulo atual ou usar Voltar ao menu, o menu reaparece automaticamente, evitando duas janelas visíveis ao mesmo tempo.')
 
     add_heading(doc, '3.4 Ambiente de trabalho', 2)
     add_numbered(doc, [
@@ -607,7 +607,7 @@ def build():
 
     add_heading(doc, '10 Versionamento Git e publicação', 1)
     add_heading(doc, '10.1 Modelo de versão', 2)
-    add_body(doc, 'O projeto usa versionamento semântico no formato MAJOR.MINOR.PATCH. MAJOR indica mudança incompatível, MINOR indica nova funcionalidade compatível e PATCH indica correção compatível. A versão atual é 0.9.1, que acrescenta a comparação obrigatória do relatório final ao Gerador de Planilha Rank.')
+    add_body(doc, 'O projeto usa versionamento semântico no formato MAJOR.MINOR.PATCH. MAJOR indica mudança incompatível, MINOR indica nova funcionalidade compatível e PATCH indica correção compatível. A versão atual é 0.9.2, que otimiza a navegação mantendo somente uma tela do AutoPlan Hub visível por vez.')
     add_heading(doc, '10.2 Convenção de commits', 2)
     commits = [
         ('feat:', 'Nova funcionalidade.'), ('fix:', 'Correção de defeito.'),
@@ -708,6 +708,7 @@ def build():
         ['0.8.0','5.0','18/11/2026','Leonardo Aguiar','Importação de conversa TXT ou ZIP, filtro por data, prévia e atualização incremental com backup.'],
         ['0.9.0','6.0','01/12/2026','Leonardo Aguiar','Agendamentos sem placa removido e Limpeza de Planilhas Diárias criada com o modelo Logística.'],
         ['0.9.1','6.1','01/12/2026','Leonardo Aguiar','Gerador de Planilha Rank passou a comparar obrigatoriamente o relatório final mais recente.'],
+        ['0.9.2','6.2','01/12/2026','Leonardo Aguiar','Menu ocultado durante o uso dos módulos e restaurado automaticamente ao fechar a tela atual.'],
     ]:
         row=versions.add_row().cells
         for i,value in enumerate(values): row[i].text=value

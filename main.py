@@ -176,6 +176,7 @@ class AutoPlanHub(tk.Tk):
         )
         self.update_button.pack(side='right', padx=(0, 10))
         self.available_release = None
+        self.child_process = None
         self._update_check_running = False
         self._update_check_job = None
         center_window(self, 920, 700)
@@ -317,13 +318,23 @@ class AutoPlanHub(tk.Tk):
         except Exception as exc:
             messagebox.showerror('Não foi possível abrir', f'Falha ao abrir a ajuda:\n{exc}')
 
-    @staticmethod
-    def _launch_module(module, frozen_argument):
+    def _launch_module(self, module, frozen_argument):
         if getattr(sys, 'frozen', False):
             command = [sys.executable, frozen_argument]
         else:
             command = [str(python_gui_executable()), '-m', module]
-        subprocess.Popen(command, cwd=str(APP_DIR))
+        self.child_process = subprocess.Popen(command, cwd=str(APP_DIR))
+        self.withdraw()
+        self.after(250, self._wait_for_child)
+
+    def _wait_for_child(self):
+        if self.child_process is not None and self.child_process.poll() is None:
+            self.after(250, self._wait_for_child)
+            return
+        self.child_process = None
+        self.deiconify()
+        self.lift()
+        self.focus_force()
 
 
 def run():

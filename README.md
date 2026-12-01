@@ -6,12 +6,14 @@ Central local de automações para rotinas operacionais.
 
 **Repositório oficial:** [github.com/LeonardoVenom1k/AutoPlan-Hub](https://github.com/LeonardoVenom1k/AutoPlan-Hub)
 
-**Versão:** 0.9.1
+**Versão:** 0.9.2
 **Desenvolvido por:** Leonardo Aguiar
 
 ## Automações disponíveis
 
 O rodapé do menu possui um botão `?` que abre a central de ajuda, com acesso ao repositório, à documentação do projeto e a uma área reservada para futuros vídeos tutoriais.
+
+Ao abrir uma automação, configuração ou ajuda, o menu é ocultado. Ele reaparece automaticamente quando a janela atual é fechada, mantendo apenas uma tela do AutoPlan Hub visível por vez.
 
 ### Ambiente de trabalho
 
@@ -132,7 +134,7 @@ Também é possível abrir pelo arquivo `Abrir AutoPlan Hub.bat`.
 ## Executável e atualizações
 
 - O executável pronto para Windows fica na pasta [`executavel`](executavel/).
-- O número da versão faz parte do nome, por exemplo `AutoPlan-Hub-v0.9.1.exe`.
+- O número da versão faz parte do nome, por exemplo `AutoPlan-Hub-v0.9.2.exe`.
 - O botão pequeno no rodapé consulta o `manifest.json` publicado no GitHub.
 - A consulta é feita automaticamente ao abrir o programa e repetida a cada uma hora enquanto ele permanecer aberto.
 - Verde significa que a versão instalada é a mais recente e o botão permanece bloqueado.
