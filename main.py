@@ -114,21 +114,21 @@ class AutoPlanHub(tk.Tk):
                    command=self.open_rank).grid(row=0, column=1, rowspan=2, padx=(25, 0))
         rank_card.columnconfigure(0, weight=1)
 
-        no_plate_card = tk.Frame(content, bg='white', highlightbackground='#C9D5E3',
-                                 highlightthickness=1, padx=22, pady=20)
-        no_plate_card.pack(fill='x', anchor='n', pady=(14, 0))
-        tk.Label(no_plate_card, text='Agendamentos sem placa', bg='white', fg='#17365D',
+        cleanup_card = tk.Frame(content, bg='white', highlightbackground='#C9D5E3',
+                                highlightthickness=1, padx=22, pady=20)
+        cleanup_card.pack(fill='x', anchor='n', pady=(14, 0))
+        tk.Label(cleanup_card, text='Limpeza de planilhas diárias', bg='white', fg='#17365D',
                  font=('Segoe UI', 15, 'bold')).grid(row=0, column=0, sticky='w')
         tk.Label(
-            no_plate_card,
-            text=('Busca confirmações no grupo do WhatsApp e acrescenta somente os novos '
-                  'agendamentos à planilha de controle.'),
+            cleanup_card,
+            text=('Limpa e prepara a planilha diária de Logística. Os modelos Raízen e SPTrans '
+                  'permanecem disponíveis como próximas etapas.'),
             bg='white', fg='#4B5563', font=('Segoe UI', 10),
             wraplength=600, justify='left',
         ).grid(row=1, column=0, sticky='w', pady=(5, 14))
-        ttk.Button(no_plate_card, text='Abrir automação', style='Hub.TButton',
-                   command=self.open_no_plate).grid(row=0, column=1, rowspan=2, padx=(25, 0))
-        no_plate_card.columnconfigure(0, weight=1)
+        ttk.Button(cleanup_card, text='Abrir automação', style='Hub.TButton',
+                   command=self.open_cleanup).grid(row=0, column=1, rowspan=2, padx=(25, 0))
+        cleanup_card.columnconfigure(0, weight=1)
 
         planned = tk.Frame(content, bg='#EEF3F8')
         planned.pack(fill='x', anchor='n', pady=(14, 0))
@@ -146,20 +146,9 @@ class AutoPlanHub(tk.Tk):
                  wraplength=330, justify='left').pack(anchor='w', pady=(4, 10))
         ttk.Button(location_card, text='Em desenvolvimento', state='disabled').pack(anchor='w')
 
-        cleanup_card = tk.Frame(planned, bg='#F8FAFC', highlightbackground='#C9D5E3',
-                                highlightthickness=1, padx=18, pady=14)
-        cleanup_card.grid(row=0, column=1, sticky='nsew', padx=(7, 0))
-        tk.Label(cleanup_card, text='Limpeza de planilhas diárias', bg='#F8FAFC', fg='#526273',
-                 font=('Segoe UI', 12, 'bold')).pack(anchor='w')
-        tk.Label(cleanup_card,
-                 text='Limpar e preparar planilhas de Logística, Raízen ou SPTrans.',
-                 bg='#F8FAFC', fg='#64748B', font=('Segoe UI', 9),
-                 wraplength=330, justify='left').pack(anchor='w', pady=(4, 10))
-        ttk.Button(cleanup_card, text='Em desenvolvimento', state='disabled').pack(anchor='w')
-
         collection_card = tk.Frame(planned, bg='#F8FAFC', highlightbackground='#C9D5E3',
                                    highlightthickness=1, padx=18, pady=14)
-        collection_card.grid(row=1, column=0, columnspan=2, sticky='nsew', pady=(14, 0))
+        collection_card.grid(row=0, column=1, sticky='nsew', padx=(7, 0))
         tk.Label(collection_card, text='Cobrador automático', bg='#F8FAFC', fg='#526273',
                  font=('Segoe UI', 12, 'bold')).pack(anchor='w')
         tk.Label(
@@ -309,15 +298,14 @@ class AutoPlanHub(tk.Tk):
         except Exception as exc:
             messagebox.showerror('Não foi possível abrir', f'Falha ao abrir a automação:\n{exc}')
 
-    def open_no_plate(self):
-        module = APP_DIR / 'automacoes' / 'agendamentos_sem_placa' / 'ui.py'
+    def open_cleanup(self):
+        module = APP_DIR / 'automacoes' / 'limpeza_planilhas' / 'ui.py'
         if not getattr(sys, 'frozen', False) and not module.is_file():
             messagebox.showerror('Automação não encontrada',
-                                 'O módulo de Agendamentos sem placa não foi encontrado.')
+                                 'O módulo de Limpeza de planilhas diárias não foi encontrado.')
             return
         try:
-            self._launch_module(
-                'automacoes.agendamentos_sem_placa.ui', '--agendamentos-sem-placa')
+            self._launch_module('automacoes.limpeza_planilhas.ui', '--limpeza-planilhas')
         except Exception as exc:
             messagebox.showerror('Não foi possível abrir', f'Falha ao abrir a automação:\n{exc}')
 
@@ -341,9 +329,9 @@ def run():
     elif argument == '--planilha-rank':
         from automacoes.planilha_rank.ui import RankWindow
         RankWindow().mainloop()
-    elif argument == '--agendamentos-sem-placa':
-        from automacoes.agendamentos_sem_placa.ui import NoPlateWindow
-        NoPlateWindow().mainloop()
+    elif argument == '--limpeza-planilhas':
+        from automacoes.limpeza_planilhas.ui import CleanupWindow
+        CleanupWindow().mainloop()
     else:
         AutoPlanHub().mainloop()
 

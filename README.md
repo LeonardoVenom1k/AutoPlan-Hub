@@ -6,7 +6,7 @@ Central local de automações para rotinas operacionais.
 
 **Repositório oficial:** [github.com/LeonardoVenom1k/AutoPlan-Hub](https://github.com/LeonardoVenom1k/AutoPlan-Hub)
 
-**Versão:** 0.8.0
+**Versão:** 0.9.0
 **Desenvolvido por:** Leonardo Aguiar
 
 ## Automações disponíveis
@@ -25,8 +25,7 @@ Central local de automações para rotinas operacionais.
 ### Módulos planejados
 
 - **Auditoria de localização:** destinado à conferência de alterações de localização em atendimentos já finalizados.
-- **Limpeza de planilhas diárias:** destinado à preparação de planilhas de Logística, Raízen e SPTrans.
-- Os dois módulos aparecem no menu como `Em desenvolvimento` e permanecem bloqueados até a implementação.
+- Os módulos aparecem no menu como `Em desenvolvimento` e permanecem bloqueados até a implementação.
 - O menu possui rolagem própria para manter o rodapé e o botão Fechar visíveis em telas menores, sem exigir maximização.
 
 #### Cobrador automático
@@ -93,21 +92,18 @@ Empresa: (empresa obtida da planilha)
 - Reproduz um som de notificação ao concluir as automações de Planilha Mãe e Planilha Rank.
 - Identifica a entrada mensal como o relatório final mais recente usado para comparar resultados e horários, permitindo atualizações feitas aos poucos.
 
-### Agendamentos sem placa
+### Limpeza de planilhas diárias
 
-- Permite escolher entre WhatsApp Desktop e WhatsApp Web e salva essa preferência.
-- Abre o aplicativo escolhido sem desconectar nem substituir a sessão existente.
-- Usa como entrada padrão a conversa exportada em TXT ou ZIP.
-- Apaga o arquivo exportado somente depois que a planilha é criada ou atualizada com sucesso.
-- Lê confirmações com uma data, várias datas, listas diárias ou períodos definidos por `até`.
-- Considera somente a data de corte informada e ignora agendamentos anteriores.
-- Exibe uma prévia com Data, Horário, Cliente e Técnico antes de modificar a planilha.
-- Oferece os modos `Criar nova planilha` e `Atualizar uma planilha existente`.
-- Acrescenta apenas registros novos e preserva linhas, cores e alterações manuais existentes.
-- Reconhece abreviações seguras do nome do técnico para evitar duplicações.
-- Permite marcar novos registros em amarelo quando houver diferença de uma hora.
-- Cria um backup antes de atualizar a planilha escolhida.
-- Não tenta pesquisar nem coletar diretamente as mensagens da conta do WhatsApp.
+- Oferece três modelos: Logística, Raízen e SPTrans.
+- Logística está disponível nesta versão; Raízen e SPTrans permanecem bloqueadas.
+- Mantém todos os registros e cria um novo arquivo, sem sobrescrever a planilha original.
+- Reconhece o relatório bruto com cabeçalho na linha 4 e arquivos já estruturados com cabeçalho na linha 1.
+- Reorganiza os dados em 16 colunas e ordena pela Data Início.
+- Aplica as cores operacionais para Cancelada, Concluído, Em Andamento e Aguardando ação gestor.
+- Destaca em amarelo os estados, técnicos, clientes e prestadores previstos na regra da Logística.
+- Aplica bordas, larguras, formato de data e filtros.
+- Abre inicialmente somente os registros de hoje e oculta clientes SPTrans, sem excluir essas linhas.
+- Exibe um resumo da limpeza e o aviso obrigatório de revisão.
 
 ## Requisitos
 
@@ -132,7 +128,7 @@ Também é possível abrir pelo arquivo `Abrir AutoPlan Hub.bat`.
 ## Executável e atualizações
 
 - O executável pronto para Windows fica na pasta [`executavel`](executavel/).
-- O número da versão faz parte do nome, por exemplo `AutoPlan-Hub-v0.8.0.exe`.
+- O número da versão faz parte do nome, por exemplo `AutoPlan-Hub-v0.9.0.exe`.
 - O botão pequeno no rodapé consulta o `manifest.json` publicado no GitHub.
 - A consulta é feita automaticamente ao abrir o programa e repetida a cada uma hora enquanto ele permanecer aberto.
 - Verde significa que a versão instalada é a mais recente e o botão permanece bloqueado.
@@ -157,10 +153,9 @@ automacoes/
     ├── engine.py   # bases, rankings, formatação e Tabelas Dinâmicas
     ├── service.py  # validação, destino e relatório de processamento
     └── ui.py       # tela independente do gerador de Rank
-└── agendamentos_sem_placa/
-    ├── service.py  # leitura, comparação e atualização segura do controle
-    ├── whatsapp.py # abertura do WhatsApp Desktop ou Web escolhido
-    └── ui.py       # prévia, período, planilha e atualização
+└── limpeza_planilhas/
+    ├── service.py  # regras, cores, filtros e geração segura da planilha limpa
+    └── ui.py       # seleção do modelo, origem, destino e resumo
 atualizacao/
 └── service.py      # consulta, validação, download e substituição do executável
 executavel/

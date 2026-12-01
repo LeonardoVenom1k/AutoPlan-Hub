@@ -234,7 +234,7 @@ def configure_document(doc):
     table.columns[0].width = Cm(12.5)
     table.columns[1].width = Cm(4.1)
     left = table.cell(0, 0).paragraphs[0]
-    left.add_run('Leonardo Aguiar   |   AutoPlan Hub 0.8.0').font.size = Pt(8.5)
+    left.add_run('Leonardo Aguiar   |   AutoPlan Hub 0.9.0').font.size = Pt(8.5)
     left.runs[0].font.color.rgb = RGBColor.from_string(MUTED)
     add_page_number(table.cell(0, 1).paragraphs[0])
     set_table_borders(table, color='FFFFFF', size='0')
@@ -276,10 +276,10 @@ def build():
     doc.add_paragraph()
     cover = doc.add_table(rows=4, cols=2)
     cover_data = [
-        ('Versão do software', '0.8.0'),
-        ('Versão do documento', '5.0'),
+        ('Versão do software', '0.9.0'),
+        ('Versão do documento', '6.0'),
         ('Responsável', 'Leonardo Aguiar'),
-        ('Data de emissão', '18 de novembro de 2026'),
+        ('Data de emissão', '1 de dezembro de 2026'),
     ]
     for row, values in zip(cover.rows, cover_data):
         row.cells[0].text, row.cells[1].text = values
@@ -327,7 +327,7 @@ def build():
     add_heading(doc, 'Apresentação', 1)
     add_body(doc, 'Este documento registra a finalidade, a arquitetura, as regras de funcionamento, os procedimentos de uso e o histórico de versões do AutoPlan Hub. Ele serve como referência para operação, manutenção, evolução e publicação controlada do projeto em um repositório público.')
     add_body(doc, 'Repositório oficial: https://github.com/LeonardoVenom1k/AutoPlan-Hub')
-    add_body(doc, 'A versão 0.8.0 acrescenta o controle de agendamentos sem placa. O módulo importa a conversa exportada do WhatsApp em TXT ou ZIP, filtra datas, apresenta uma prévia e atualiza a planilha sem apagar registros ou alterações manuais.')
+    add_body(doc, 'A versão 0.9.0 substitui o controle de agendamentos sem placa pela Limpeza de Planilhas Diárias. O modelo Logística reorganiza o relatório, mantém todos os registros, aplica cores e filtros operacionais e salva o resultado em um novo arquivo. Raízen e SPTrans permanecem bloqueadas até a definição de suas regras.')
 
     doc.add_page_break()
     p = doc.add_paragraph()
@@ -343,14 +343,14 @@ def build():
     add_heading(doc, '1 Visão geral do produto', 1)
     add_heading(doc, '1.1 Objetivo', 2)
     add_body(doc, 'O AutoPlan Hub centraliza automações operacionais em uma única interface. Cada automação é isolada em seu próprio módulo, o que reduz o impacto de mudanças, facilita testes e permite acrescentar novas funções sem transformar o projeto em um único arquivo difícil de manter.')
-    add_heading(doc, '1.2 Escopo da versão 0.8.0', 2)
+    add_heading(doc, '1.2 Escopo da versão 0.9.0', 2)
     add_bullets(doc, [
         'Menu principal com o Ambiente de Trabalho como primeira opção e as automações de planilhas logo abaixo.',
         'Preferências persistentes para abrir WhatsApp, Outlook e Teams no Desktop ou no Chrome.',
         'Botões separados para abrir imediatamente ou modificar a configuração.',
         'Opção para respeitar a restauração das abas da sessão anterior pelo Chrome.',
         'Botões Abrir e Configurar com as mesmas dimensões e o mesmo padrão visual.',
-        'Módulos planejados de Auditoria de localização e Limpeza de planilhas diárias exibidos de forma bloqueada.',
+        'Módulos planejados de Auditoria de localização e Cobrador automático exibidos de forma bloqueada.',
         'Menu rolável e altura inicial compatível com telas menores e com a barra de tarefas do Windows.',
         'Executável único para Windows com a versão incorporada ao nome do arquivo.',
         'Botão de atualização no rodapé com estados de verificação, versão atual e nova versão disponível.',
@@ -375,8 +375,9 @@ def build():
         'Sincronização do resultado final em Etapa Visita e Status nas inconformidades, com prioridade para o ID do contrato.',
         'Prioridade para informações explicativas registradas nas planilhas diárias.',
         'Apresentação do Rank com painel de veículos ordenado, No Show destacado e inconformidades em faixas azuis.',
-        'Automação de agendamentos sem placa com importação de TXT ou ZIP, prévia, filtro por data e atualização incremental.',
-        'Backup antes da atualização, preservação das linhas existentes e prevenção de duplicidades por data, horário, cliente e técnico.',
+        'Limpeza de Planilhas Diárias com o modelo Logística ativo e os modelos Raízen e SPTrans bloqueados.',
+        'Reorganização em 16 colunas, ordenação por Data Início, cores operacionais e filtro inicial para hoje sem SPTrans.',
+        'Geração em um novo arquivo para preservar a planilha original e todos os registros do relatório.',
     ])
     add_heading(doc, '1.3 Público e ambiente de uso', 2)
     add_body(doc, 'O software foi projetado para uso local em Windows, com Microsoft Excel instalado. O código-fonte é mantido em repositório público, mas arquivos com dados reais, credenciais, relatórios e informações internas não devem ser versionados.')
@@ -390,9 +391,8 @@ def build():
         ('automacoes/planilha_mae/service.py', 'Validação, criação, atualização, backup e relatório de processamento.'),
         ('automacoes/planilha_mae/engine.py', 'Leitura, normalização, comparação, escrita do Excel e Tabela Dinâmica.'),
         ('automacoes/planilha_mae/theme.py', 'Cores e estilos visuais do módulo.'),
-        ('automacoes/agendamentos_sem_placa/service.py', 'Interpretação das confirmações, comparação, backup e atualização incremental.'),
-        ('automacoes/agendamentos_sem_placa/whatsapp.py', 'Abertura do WhatsApp Desktop ou Web escolhido pelo operador.'),
-        ('automacoes/agendamentos_sem_placa/ui.py', 'Seleção da planilha, data de corte, prévia e comando de atualização.'),
+        ('automacoes/limpeza_planilhas/service.py', 'Leitura do relatório, reorganização, cores, filtros e gravação segura.'),
+        ('automacoes/limpeza_planilhas/ui.py', 'Seleção do modelo, arquivo de origem, destino e resumo da limpeza.'),
         ('automacoes/planilha_rank/ui.py', 'Tela do Gerador de Rank, seleção da origem, período e progresso.'),
         ('automacoes/planilha_rank/service.py', 'Validação, destino e relatório da geração do Rank.'),
         ('automacoes/planilha_rank/engine.py', 'Bases, classificações, planilhas formatadas e quatro Tabelas Dinâmicas.'),
@@ -513,13 +513,15 @@ def build():
     add_body(doc, 'Os relatórios são organizados em seções de identificação, arquivos utilizados, resultado resumido, detalhamento do processamento, método de mapeamento quando aplicável e checklist de revisão. Ao finalizar qualquer geração ou atualização, o AutoPlan Hub também exibe um aviso para que o usuário revise dados ausentes, conflitos, totais, associações e detalhes antes de entregar, enviar ou considerar a planilha como versão oficial.')
     add_body(doc, 'A conclusão também reproduz um arquivo WAV da pasta sounds de forma assíncrona. Se o arquivo estiver ausente ou o sistema não conseguir reproduzi-lo, o processamento e a mensagem final continuam normalmente.')
 
-    add_heading(doc, '6 Agendamentos sem placa', 1)
-    add_heading(doc, '6.1 Origem da conversa', 2)
-    add_body(doc, 'O operador escolhe entre WhatsApp Desktop e WhatsApp Web, e a preferência fica salva. O botão Abrir WhatsApp usa o aplicativo escolhido sem encerrar ou substituir uma sessão existente. A entrada padrão da automação é uma conversa exportada em TXT ou ZIP. O AutoPlan Hub não pesquisa nem coleta diretamente mensagens da conta. Depois que a planilha é criada ou atualizada com sucesso, o arquivo exportado é apagado; em caso de erro, ele permanece disponível para uma nova tentativa.')
-    add_heading(doc, '6.2 Interpretação e período', 2)
-    add_body(doc, 'A automação reconhece confirmações com uma data, várias linhas de Data e horário, listas de quantidades por dia e intervalos definidos por até. Períodos são expandidos dia a dia. Somente registros iguais ou posteriores à data de corte informada entram na prévia; datas anteriores são contabilizadas e ignoradas.')
-    add_heading(doc, '6.3 Atualização segura', 2)
-    add_body(doc, 'A prévia apresenta Data, Horário, Cliente e Técnico antes da gravação. No modo Criar, o sistema gera uma nova planilha no padrão do controle. No modo Atualizar, cria um backup e acrescenta somente registros ainda não existentes. Linhas, cores e alterações manuais permanecem intactas. A comparação considera data, horário, cliente e técnico, incluindo abreviações seguras do nome técnico. O operador pode marcar os novos registros em amarelo quando existir diferença de uma hora.')
+    add_heading(doc, '6 Limpeza de planilhas diárias', 1)
+    add_heading(doc, '6.1 Modelos disponíveis', 2)
+    add_body(doc, 'A tela apresenta as opções Logística, Raízen e SPTrans. Somente Logística está ativa nesta versão. Raízen e SPTrans permanecem visíveis e bloqueadas para indicar as próximas etapas sem permitir um processamento com regras ainda não aprovadas.')
+    add_heading(doc, '6.2 Limpeza da Logística', 2)
+    add_body(doc, 'O serviço reconhece relatórios brutos com cabeçalho na linha 4 e planilhas já estruturadas com cabeçalho na linha 1. Os dados são reorganizados em 16 colunas: Id contrato, Cliente, Técnico, Prestador de Serviço do Técnico, Tipo visita, Etapa Visita, Status, Observações, Informações, Motivo Cancelamento da Visita, Data Inicio, Data Fim, Data Visita Inicio, Data Visita Fim, Placa e Frota. Todos os registros são mantidos e ordenados por Data Início.')
+    add_heading(doc, '6.3 Cores e filtro inicial', 2)
+    add_body(doc, 'As linhas Cancelada ficam vermelhas com texto branco; Concluído fica verde; Em Andamento fica azul; Aguardando ação gestor fica rosa. As regras específicas de estados, técnicos, clientes e prestadores recebem amarelo, exceto quando a etapa operacional determina uma das cores anteriores. A planilha é aberta inicialmente com registros da data atual e sem clientes SPTrans. As linhas ocultas continuam no arquivo e podem ser exibidas pelo filtro.')
+    add_heading(doc, '6.4 Segurança da saída', 2)
+    add_body(doc, 'A automação exige um destino diferente da origem e sempre cria um novo arquivo XLSX. O original não é sobrescrito. Ao concluir, a interface informa os totais processados, as cores aplicadas, os registros visíveis no filtro inicial e apresenta o aviso de revisão antes do uso oficial.')
 
     add_heading(doc, '7 Regras de dados e inconformidades', 1)
     add_heading(doc, '7.1 Identificação de datas e colunas', 2)
@@ -554,7 +556,7 @@ def build():
     add_heading(doc, '8.1 Proteção dos dados', 2)
     add_body(doc, 'O projeto deve processar os arquivos somente no computador autorizado. Planilhas, relatórios, backups e dados operacionais não devem ser enviados ao repositório. O arquivo .gitignore bloqueia extensões e pastas de dados mais comuns, mas o responsável deve conferir cada commit antes da publicação.')
     add_heading(doc, '8.2 Backup', 2)
-    add_body(doc, 'No modo Atualizar da Planilha Mãe e na automação de agendamentos sem placa, uma cópia é criada antes da gravação. O nome contém a data e a hora da atualização. O backup deve ser mantido até a validação do arquivo atualizado.')
+    add_body(doc, 'No modo Atualizar da Planilha Mãe, uma cópia é criada antes da gravação. Na Limpeza de Planilhas Diárias, o original não é alterado e o resultado é gravado em um arquivo diferente. O backup ou o arquivo original deve ser mantido até a validação do resultado.')
     add_heading(doc, '8.3 Recuperação', 2)
     add_numbered(doc, [
         'Fechar a Planilha Mãe atualizada no Excel.',
@@ -584,7 +586,7 @@ def build():
         ('Atrasos', 'Resultado e horário são atualizados em Inconformidades sem modificar a aba diária.'),
         ('Privacidade', 'Arquivos reais, backups e relatórios permanecem fora do Git.'),
         ('Planilha Rank', 'Dez abas na ordem prevista, bases técnicas ocultas, quatro painéis dinâmicos e rankings consistentes.'),
-        ('Agendamentos sem placa', 'Datas anteriores ignoradas, duplicidades evitadas, alterações existentes preservadas e backup criado.'),
+        ('Limpeza de Logística', 'Todos os registros preservados, 16 colunas na ordem correta, cores, datas e filtro inicial validados.'),
     ]
     table=doc.add_table(rows=1,cols=2)
     table.rows[0].cells[0].text='Verificação'; table.rows[0].cells[1].text='Critério de aceite'
@@ -603,7 +605,7 @@ def build():
 
     add_heading(doc, '10 Versionamento Git e publicação', 1)
     add_heading(doc, '10.1 Modelo de versão', 2)
-    add_body(doc, 'O projeto usa versionamento semântico no formato MAJOR.MINOR.PATCH. MAJOR indica mudança incompatível, MINOR indica nova funcionalidade compatível e PATCH indica correção compatível. A versão atual é 0.8.0, que acrescenta a automação de agendamentos sem placa com importação de conversa exportada, prévia e atualização incremental.')
+    add_body(doc, 'O projeto usa versionamento semântico no formato MAJOR.MINOR.PATCH. MAJOR indica mudança incompatível, MINOR indica nova funcionalidade compatível e PATCH indica correção compatível. A versão atual é 0.9.0, que substitui o controle de agendamentos sem placa pela Limpeza de Planilhas Diárias com o modelo Logística ativo.')
     add_heading(doc, '10.2 Convenção de commits', 2)
     commits = [
         ('feat:', 'Nova funcionalidade.'), ('fix:', 'Correção de defeito.'),
@@ -702,6 +704,7 @@ def build():
         ['0.7.0','4.0','16/11/2026','Leonardo Aguiar','Executável único para Windows e atualização com manifesto público, confirmação e verificação SHA-256.'],
         ['0.7.1','4.1','16/11/2026','Leonardo Aguiar','Verificação automática na abertura e a cada hora, além do Cobrador automático planejado e bloqueado.'],
         ['0.8.0','5.0','18/11/2026','Leonardo Aguiar','Importação de conversa TXT ou ZIP, filtro por data, prévia e atualização incremental com backup.'],
+        ['0.9.0','6.0','01/12/2026','Leonardo Aguiar','Agendamentos sem placa removido e Limpeza de Planilhas Diárias criada com o modelo Logística.'],
     ]:
         row=versions.add_row().cells
         for i,value in enumerate(values): row[i].text=value

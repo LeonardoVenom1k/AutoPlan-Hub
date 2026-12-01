@@ -1,0 +1,74 @@
+from datetime import date, datetime
+
+from openpyxl import Workbook, load_workbook
+
+from automacoes.limpeza_planilhas.service import OUTPUT_HEADERS, clean_logistics
+
+
+def _source(path, header_row=4):
+    workbook = Workbook()
+    sheet = workbook.active
+    headers = [
+        'ID CONTRATO', 'CLIENTE', 'TÉCNICO', 'PRESTADOR DE SERVIÇO DO TÉCNICO',
+        'TIPO DE VISITA', 'ETAPA DA VISITA', 'MOTIVO CANCELAMENTO DA VISITA',
+        'DATA INICIO PREVISÃO', 'DATA FIM PREVISÃO', 'DATA VISITA INICIO',
+        'DATA VISITA FIM', 'IDENTIFICADOR/PLACA', 'FROTA',
+    ]
+    for column, header in enumerate(headers, start=1):
+        sheet.cell(header_row, column, header)
+    rows = [
+        [2, 'Cliente B', 'Técnico B', 'Prestador/MT', 'Manutenção', 'Em Andamento', '',
+         datetime(2026, 10, 7, 10), datetime(2026, 10, 8), None, None, 'BBB2B22', 2],
+        [1, 'Cliente A', 'Técnico A', 'Normal', 'Instalação', 'Concluído', '',
+         datetime(2026, 10, 7, 8), datetime(2026, 10, 8), None, None, 'AAA1A11', 1],
+        [3, 'SPTrans - Teste', 'Técnico C', 'Normal', 'Manutenção', 'Cancelada', '',
+         datetime(2026, 10, 7, 9), datetime(2026, 10, 8), None, None, 'CCC3C33', 3],
+    ]
+    for row_index, values in enumerate(rows, start=header_row + 1):
+        for column, value in enumerate(values, start=1):
+            sheet.cell(row_index, column, value)
+    workbook.save(path)
+
+
+def test_logistics_cleanup_reorders_formats_and_preserves_all_rows(tmp_path):
+    source = tmp_path / 'origem.xlsx'
+    destination = tmp_path / 'limpa.xlsx'
+    _source(source)
+
+    result = clean_logistics(source, destination, date(2026, 10, 7))
+    sheet = load_workbook(destination).active
+
+    assert result.records == 3
+    assert result.initially_visible == 2
+    assert [cell.value for cell in sheet[1]] == list(OUTPUT_HEADERS)
+    assert [sheet.cell(row, 1).value for row in range(2, 5)] == [1, 3, 2]
+    assert sheet.max_column == 16
+    assert sheet.auto_filter.ref == 'A1:P4'
+    assert sheet.row_dimensions[3].hidden is True
+    assert sheet['A2'].fill.fgColor.rgb == '0092D050'
+    assert sheet['A3'].fill.fgColor.rgb == '00FF0000'
+    assert sheet['A3'].font.color.rgb == '00FFFFFF'
+    assert sheet['A4'].fill.fgColor.rgb == '005B9BD5'
+
+
+def test_cleanup_accepts_already_clean_header_on_first_row(tmp_path):
+    source = tmp_path / 'origem.xlsx'
+    destination = tmp_path / 'limpa.xlsx'
+    _source(source, header_row=1)
+
+    result = clean_logistics(source, destination, date(2026, 10, 7))
+
+    assert result.records == 3
+    assert source.exists()
+
+
+def test_cleanup_never_overwrites_source(tmp_path):
+    source = tmp_path / 'origem.xlsx'
+    _source(source)
+
+    try:
+        clean_logistics(source, source)
+    except ValueError as exc:
+        assert 'diferente do original' in str(exc)
+    else:
+        raise AssertionError('A origem não pode ser sobrescrita.')

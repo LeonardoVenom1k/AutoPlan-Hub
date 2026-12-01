@@ -1,0 +1,240 @@
+"""Regras de limpeza das planilhas diárias de Logística."""
+from __future__ import annotations
+
+import re
+import unicodedata
+from dataclasses import dataclass
+from datetime import date, datetime
+from pathlib import Path
+
+from openpyxl import Workbook, load_workbook
+from openpyxl.styles import Border, Font, PatternFill, Side
+from openpyxl.worksheet.filters import CustomFilter, CustomFilters, FilterColumn
+
+
+OUTPUT_HEADERS = (
+    'Id contrato', 'Cliente', 'Técnico', 'Prestador de Serviço do Técnico',
+    'Tipo visita', 'Etapa Visita', 'Status', 'Observações', 'Informações',
+    'Motivo Cancelamento da Visita', 'Data Inicio', 'Data Fim',
+    'Data Visita Inicio', 'Data Visita Fim', 'Placa', 'Frota',
+)
+
+SOURCE_ALIASES = {
+    'Id contrato': ('id contrato',),
+    'Cliente': ('cliente',),
+    'Técnico': ('tecnico', 'tcnico'),
+    'Prestador de Serviço do Técnico': (
+        'prestador de servico do tecnico', 'prestador de servio do tcnico'),
+    'Tipo visita': ('tipo de visita', 'tipo visita'),
+    'Etapa Visita': ('etapa da visita', 'etapa visita'),
+    'Motivo Cancelamento da Visita': ('motivo cancelamento da visita',),
+    'Data Inicio': ('data inicio previsao', 'data inicio'),
+    'Data Fim': ('data fim previsao', 'data fim'),
+    'Data Visita Inicio': ('data visita inicio',),
+    'Data Visita Fim': ('data visita fim',),
+    'Placa': ('identificador placa', 'placa'),
+    'Frota': ('frota',),
+}
+
+YELLOW_TECHNICIANS = (
+    'CARLOS SILVA - MAXTRACK', 'LOBOS SERVICOS', 'ABEL CAVALCANTE TORRES',
+    'RONDOLINK RASTREADORES', 'WESLEY SOUZA - TRACKING RASTREADORES',
+    'TRAKING RASTREADORES - SINOP MT', 'LUIS HENRIQUE PEIXOTO FRANCHINI',
+    'HENRIQUE SANTOS - MAXTRACK',
+)
+YELLOW_PROVIDERS = (
+    '59.222.433 LARYSSA DE ARAUJO MACIEL', 'M. JR SOLUCOES LTDA',
+    '51.469.403 ESLEY FLAVIO SANTANA DOS SANTOS', 'RASTROTECH BRASIL',
+    'ABSOLUTE SEGURANCA E TECNOLOGIA',
+    'VDS MONITORAMENTO DE CAMERAS VEICULARES E TACOGRAFOS',
+    '50.395.222 RONALDO DOS SANTOS CAVALCANTE',
+    '57.216.888 VITORIO AUGUSTO NAPOLES DE MATOS',
+    '31.090.278 THIAGO ROCHA DE MELO',
+)
+
+
+@dataclass(frozen=True)
+class CleanupResult:
+    output_path: Path
+    records: int
+    yellow_rows: int
+    cancelled_rows: int
+    completed_rows: int
+    in_progress_rows: int
+    manager_rows: int
+    initially_visible: int
+
+
+def _normalized(value: object) -> str:
+    text = str(value or '').replace('\ufffd', '')
+    text = unicodedata.normalize('NFKD', text)
+    text = ''.join(char for char in text if not unicodedata.combining(char))
+    return re.sub(r'[^A-Za-z0-9]+', ' ', text).strip().casefold()
+
+
+def _find_header(sheet) -> tuple[int, dict[str, int]]:
+    aliases = {key: {_normalized(item) for item in values}
+               for key, values in SOURCE_ALIASES.items()}
+    best = (0, {})
+    for row in range(1, min(sheet.max_row, 20) + 1):
+        found = {}
+        for column in range(1, sheet.max_column + 1):
+            current = _normalized(sheet.cell(row, column).value)
+            for target, options in aliases.items():
+                if current in options and target not in found:
+                    found[target] = column
+                    break
+        if len(found) > len(best[1]):
+            best = (row, found)
+    missing = [name for name in SOURCE_ALIASES if name not in best[1]]
+    if missing:
+        raise ValueError('Não foi possível localizar as colunas: ' + ', '.join(missing))
+    return best
+
+
+def _contains_any(text: str, values: tuple[str, ...]) -> bool:
+    return any(_normalized(value) in text for value in values)
+
+
+def _is_yellow(client: object, technician: object, provider: object) -> bool:
+    client_text = _normalized(client)
+    tech_text = _normalized(technician)
+    provider_text = _normalized(provider)
+    states = ('/mt', '/ mt', '/ms', '/ ms', '- mt', '- ms', '/ro', '/ ro',
+              '- ro', '- am', '/am', '/ am')
+    yellow = any(item in str(provider or '').casefold() for item in states)
+    yellow = yellow or _contains_any(tech_text, YELLOW_TECHNICIANS)
+    yellow = yellow or 'suzano ms' in client_text
+    yellow = yellow or _contains_any(provider_text, YELLOW_PROVIDERS)
+    if 'ameri rast' in tech_text or 'americana sp' in provider_text:
+        return False
+    return yellow
+
+
+def _sort_key(row: list[object]):
+    value = row[10]
+    if isinstance(value, datetime):
+        return (0, value)
+    if isinstance(value, date):
+        return (0, datetime.combine(value, datetime.min.time()))
+    return (1, datetime.max)
+
+
+def clean_logistics(source: str | Path, destination: str | Path,
+                    filter_day: date | None = None) -> CleanupResult:
+    source_path = Path(source)
+    destination_path = Path(destination)
+    if not source_path.is_file():
+        raise FileNotFoundError('Selecione uma planilha de origem válida.')
+    if source_path.resolve() == destination_path.resolve():
+        raise ValueError('A planilha limpa deve ser salva em um arquivo diferente do original.')
+
+    workbook = load_workbook(source_path, data_only=False, read_only=False)
+    source_sheet = workbook.active
+    header_row, columns = _find_header(source_sheet)
+
+    rows = []
+    for row_index in range(header_row + 1, source_sheet.max_row + 1):
+        row = [None] * len(OUTPUT_HEADERS)
+        for output_index, header in enumerate(OUTPUT_HEADERS):
+            source_column = columns.get(header)
+            if source_column:
+                row[output_index] = source_sheet.cell(row_index, source_column).value
+        if any(value not in (None, '') for value in row):
+            rows.append(row)
+    rows.sort(key=_sort_key)
+
+    output = Workbook()
+    sheet = output.active
+    sheet.title = source_sheet.title
+    sheet.append(list(OUTPUT_HEADERS))
+    for row in rows:
+        sheet.append(row)
+
+    thin = Side(style='thin', color='000000')
+    border = Border(left=thin, right=thin, top=thin, bottom=thin)
+    fills = {
+        'yellow': PatternFill('solid', fgColor='FFFF00'),
+        'cancelled': PatternFill('solid', fgColor='FF0000'),
+        'completed': PatternFill('solid', fgColor='92D050'),
+        'progress': PatternFill('solid', fgColor='5B9BD5'),
+        'manager': PatternFill('solid', fgColor='FFCCFF'),
+    }
+    counts = {'yellow': 0, 'cancelled': 0, 'completed': 0, 'progress': 0, 'manager': 0}
+    for cell in sheet[1]:
+        cell.font = Font(bold=True)
+    for row_index, values in enumerate(rows, start=2):
+        fill = None
+        font_color = '000000'
+        yellow_candidate = _is_yellow(values[1], values[2], values[3])
+        if yellow_candidate:
+            fill = fills['yellow']
+        stage = _normalized(values[5])
+        if stage == 'cancelada':
+            fill = fills['cancelled']; font_color = 'FFFFFF'; counts['cancelled'] += 1
+        elif stage == 'concluido':
+            fill = fills['completed']; counts['completed'] += 1
+        elif stage == 'em andamento':
+            fill = fills['progress']; counts['progress'] += 1
+        elif stage == 'aguardando acao gestor':
+            fill = fills['manager']; counts['manager'] += 1
+        elif yellow_candidate:
+            counts['yellow'] += 1
+        for column in range(1, 17):
+            cell = sheet.cell(row_index, column)
+            cell.border = border
+            cell.font = Font(color=font_color)
+            if fill:
+                cell.fill = fill
+    for cell in sheet[1]:
+        cell.border = border
+
+    for column in range(11, 15):
+        for row_index in range(2, sheet.max_row + 1):
+            sheet.cell(row_index, column).number_format = 'dd/mm/yyyy hh:mm'
+
+    widths = {'A': 7.11, 'B': 19, 'C': 28.44, 'D': 36.33, 'E': 11, 'F': 8.67,
+              'G': 6, 'H': 5, 'I': 5, 'J': 5, 'L': 11, 'M': 17.55, 'N': 6}
+    for column, width in widths.items():
+        sheet.column_dimensions[column].width = width
+    for column in ('K', 'O', 'P'):
+        longest = max((len(str(sheet.cell(row, sheet[column + '1'].column).value or ''))
+                       for row in range(1, sheet.max_row + 1)), default=10)
+        sheet.column_dimensions[column].width = min(max(longest + 2, 10), 24)
+
+    last_row = max(sheet.max_row, 1)
+    sheet.auto_filter.ref = f'A1:P{last_row}'
+    selected_day = filter_day or date.today()
+    day_start = datetime.combine(selected_day, datetime.min.time())
+    excel_serial = (day_start - datetime(1899, 12, 30)).days
+    sheet.auto_filter.filterColumn.append(FilterColumn(
+        colId=10,
+        customFilters=CustomFilters(customFilter=[
+            CustomFilter(operator='greaterThanOrEqual', val=str(excel_serial)),
+            CustomFilter(operator='lessThan', val=str(excel_serial + 1)),
+        ], _and=True),
+    ))
+    sheet.auto_filter.filterColumn.append(FilterColumn(
+        colId=1,
+        customFilters=CustomFilters(customFilter=[
+            CustomFilter(operator='notEqual', val='*SPTrans*'),
+        ]),
+    ))
+    visible = 0
+    for row_index, values in enumerate(rows, start=2):
+        start = values[10]
+        start_day = start.date() if isinstance(start, datetime) else start
+        show = start_day == selected_day and 'sptrans' not in _normalized(values[1])
+        sheet.row_dimensions[row_index].hidden = not show
+        visible += int(show)
+
+    sheet.sheet_view.showGridLines = True
+    output.calculation.fullCalcOnLoad = True
+    output.calculation.forceFullCalc = True
+    output.calculation.iterate = True
+    output.calculation.iterateCount = 100
+    output.calculation.iterateDelta = 0.001
+    destination_path.parent.mkdir(parents=True, exist_ok=True)
+    output.save(destination_path)
+    return CleanupResult(destination_path, len(rows), counts['yellow'], counts['cancelled'],
+                         counts['completed'], counts['progress'], counts['manager'], visible)
