@@ -6,10 +6,12 @@ Central local de automações para rotinas operacionais.
 
 **Repositório oficial:** [github.com/LeonardoVenom1k/AutoPlan-Hub](https://github.com/LeonardoVenom1k/AutoPlan-Hub)
 
-**Versão:** 0.9.0
+**Versão:** 0.9.1
 **Desenvolvido por:** Leonardo Aguiar
 
 ## Automações disponíveis
+
+O rodapé do menu possui um botão `?` que abre a central de ajuda, com acesso ao repositório, à documentação do projeto e a uma área reservada para futuros vídeos tutoriais.
 
 ### Ambiente de trabalho
 
@@ -70,6 +72,8 @@ Empresa: (empresa obtida da planilha)
 ### Gerador de Planilha Rank
 
 - Usa uma Planilha Mãe pronta como fonte da análise mensal.
+- Solicita obrigatoriamente o relatório final mais recente para comparar resultados, horários e inconformidades antes de montar os rankings.
+- Cruza os registros pelo ID do contrato e aceita troca de técnico ou remarcação de horário quando a correspondência é segura.
 - Reproduz a estrutura da planilha de fechamento com dez abas e bases técnicas ocultas.
 - Gera os rankings `The Best`, `Ugly` e a relação separada de `No Show`.
 - Consolida os painéis de inconformidades, veículos indisponíveis e supervisão.
@@ -128,7 +132,7 @@ Também é possível abrir pelo arquivo `Abrir AutoPlan Hub.bat`.
 ## Executável e atualizações
 
 - O executável pronto para Windows fica na pasta [`executavel`](executavel/).
-- O número da versão faz parte do nome, por exemplo `AutoPlan-Hub-v0.9.0.exe`.
+- O número da versão faz parte do nome, por exemplo `AutoPlan-Hub-v0.9.1.exe`.
 - O botão pequeno no rodapé consulta o `manifest.json` publicado no GitHub.
 - A consulta é feita automaticamente ao abrir o programa e repetida a cada uma hora enquanto ele permanecer aberto.
 - Verde significa que a versão instalada é a mais recente e o botão permanece bloqueado.
@@ -141,6 +145,8 @@ Também é possível abrir pelo arquivo `Abrir AutoPlan Hub.bat`.
 
 ```text
 automacoes/
+├── ajuda/
+│   └── ui.py       # ajuda, documentação e área de vídeos tutoriais
 ├── ambiente_trabalho/
 │   ├── service.py  # preferências persistentes e abertura das ferramentas
 │   └── ui.py       # seleção entre Desktop, Web, sites, pasta e Bloco de Notas
