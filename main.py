@@ -166,6 +166,8 @@ class AutoPlanHub(tk.Tk):
                  font=('Segoe UI', 9)).pack(side='left')
         ttk.Button(footer, text='Fechar', style='Secondary.TButton',
                    command=self.destroy).pack(side='right')
+        ttk.Button(footer, text='?', width=3, style='Secondary.TButton',
+                   command=self.open_help).pack(side='right', padx=(0, 10))
         self.update_button = tk.Button(
             footer, text='Verificando atualização...', font=('Segoe UI', 8, 'bold'),
             bg='#D7E0EA', fg='#334155', activebackground='#C9D5E3',
@@ -309,6 +311,12 @@ class AutoPlanHub(tk.Tk):
         except Exception as exc:
             messagebox.showerror('Não foi possível abrir', f'Falha ao abrir a automação:\n{exc}')
 
+    def open_help(self):
+        try:
+            self._launch_module('automacoes.ajuda.ui', '--ajuda')
+        except Exception as exc:
+            messagebox.showerror('Não foi possível abrir', f'Falha ao abrir a ajuda:\n{exc}')
+
     @staticmethod
     def _launch_module(module, frozen_argument):
         if getattr(sys, 'frozen', False):
@@ -332,6 +340,9 @@ def run():
     elif argument == '--limpeza-planilhas':
         from automacoes.limpeza_planilhas.ui import CleanupWindow
         CleanupWindow().mainloop()
+    elif argument == '--ajuda':
+        from automacoes.ajuda.ui import HelpWindow
+        HelpWindow().mainloop()
     else:
         AutoPlanHub().mainloop()
 
