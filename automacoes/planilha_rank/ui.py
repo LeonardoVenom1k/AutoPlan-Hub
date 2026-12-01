@@ -25,6 +25,7 @@ class RankWindow(tk.Tk):
 
         now = datetime.now()
         self.mother_file = tk.StringVar()
+        self.final_file = tk.StringVar()
         self.previous_rank = tk.StringVar()
         self.output_dir = tk.StringVar(value=str(Path.home() / 'Documents'))
         self.year = tk.StringVar(value=str(now.year))
@@ -75,13 +76,20 @@ class RankWindow(tk.Tk):
             row=2, column=0, columnspan=2, sticky='ew', padx=(0, 8), pady=(5, 12))
         ttk.Button(source, text='Selecionar arquivo', command=self._pick_mother).grid(row=2, column=2, pady=(5, 12))
 
+        ttk.Label(source, text='Relatório final mais recente (comparação de resultados e horários)',
+                  style='Card.TLabel').grid(row=3, column=0, columnspan=2, sticky='w')
+        ttk.Entry(source, textvariable=self.final_file).grid(
+            row=4, column=0, columnspan=2, sticky='ew', padx=(0, 8), pady=(5, 12))
+        ttk.Button(source, text='Selecionar relatório', command=self._pick_final).grid(
+            row=4, column=2, pady=(5, 12))
+
         ttk.Label(source, text='Planilha Rank anterior ou modelo (opcional)',
-                  style='Card.TLabel').grid(row=3, column=0, sticky='w')
+                  style='Card.TLabel').grid(row=5, column=0, sticky='w')
         ttk.Label(source, text='Reaproveita o vínculo entre técnicos e supervisão.',
-                  style='Muted.TLabel').grid(row=3, column=1, sticky='e', padx=8)
+                  style='Muted.TLabel').grid(row=5, column=1, sticky='e', padx=8)
         ttk.Entry(source, textvariable=self.previous_rank).grid(
-            row=4, column=0, columnspan=2, sticky='ew', padx=(0, 8), pady=(5, 0))
-        ttk.Button(source, text='Selecionar Rank', command=self._pick_previous).grid(row=4, column=2, pady=(5, 0))
+            row=6, column=0, columnspan=2, sticky='ew', padx=(0, 8), pady=(5, 0))
+        ttk.Button(source, text='Selecionar Rank', command=self._pick_previous).grid(row=6, column=2, pady=(5, 0))
 
         settings = self._card(shell, '2. Período e destino')
         ttk.Label(settings, text='Mês', style='Card.TLabel').grid(row=1, column=0, sticky='w')
@@ -135,6 +143,13 @@ class RankWindow(tk.Tk):
         if path:
             self.previous_rank.set(path)
 
+    def _pick_final(self):
+        path = filedialog.askopenfilename(
+            title='Selecione o relatório final mais recente',
+            filetypes=[('Excel', '*.xlsx *.xlsm')])
+        if path:
+            self.final_file.set(path)
+
     def _pick_output(self):
         path = filedialog.askdirectory(title='Selecione a pasta de saída')
         if path:
@@ -162,8 +177,10 @@ class RankWindow(tk.Tk):
         except Exception as exc:
             raise ValueError('Selecione um mês e ano válidos.') from exc
         return RankJobConfig(
-            self.mother_file.get().strip(), self.output_dir.get().strip(),
-            year, month, self.previous_rank.get().strip(), overwrite,
+            mother_file=self.mother_file.get().strip(),
+            final_file=self.final_file.get().strip(),
+            output_dir=self.output_dir.get().strip(), year=year, month=month,
+            previous_rank=self.previous_rank.get().strip(), overwrite=overwrite,
         )
 
     def _start(self):
@@ -183,6 +200,7 @@ class RankWindow(tk.Tk):
         self.progress['value'] = 0
         self.run_button.state(['disabled'])
         self._log('Iniciando geração da Planilha Rank...', 'info')
+        self._log(f'Relatório final usado na comparação: {Path(config.final_file).name}', 'info')
         if config.previous_rank:
             self._log(f'Rank usado no mapeamento: {Path(config.previous_rank).name}', 'info')
         else:

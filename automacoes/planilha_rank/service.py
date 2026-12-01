@@ -10,6 +10,7 @@ from . import engine
 @dataclass(frozen=True)
 class RankJobConfig:
     mother_file: str
+    final_file: str
     output_dir: str
     year: int
     month: int
@@ -37,6 +38,8 @@ def planned_output(config):
 def validate(config):
     if not Path(config.mother_file).is_file():
         raise ValueError('Selecione uma Planilha Mãe válida.')
+    if not Path(config.final_file).is_file():
+        raise ValueError('Selecione o relatório final mais recente usado na comparação.')
     if config.previous_rank and not Path(config.previous_rank).is_file():
         raise ValueError('A Planilha Rank anterior selecionada não foi encontrada.')
     if not Path(config.output_dir).is_dir():
@@ -58,6 +61,7 @@ def build_report_text(config, output, counts, events, generated_at=None):
         f'Arquivo resultante: {output}\n\n'
         '2. ARQUIVOS UTILIZADOS\n'
         f'Planilha Mãe: {Path(config.mother_file).name}\n'
+        f'Relatório final mais recente usado na comparação: {Path(config.final_file).name}\n'
         f'Planilha Rank anterior usada no mapeamento: {previous}\n\n'
         '3. RESULTADO RESUMIDO\n'
         f'Visitas consideradas no ranking: {counts["base_rank"]}\n'
@@ -92,6 +96,7 @@ def process(config, progress=lambda value, message: None):
     progress(2, 'Preparando a Planilha Rank...')
     counts = engine.create_rank_workbook(
         config.mother_file, output, config.previous_rank, report, progress,
+        final_file=config.final_file, year=config.year, month=config.month,
     )
     engine.create_native_pivots(output, report, progress)
     report_path = output.parent / f'{output.stem}_relatorio.txt'

@@ -27,7 +27,7 @@ class ProcessingReportTests(unittest.TestCase):
 
     def test_relatorio_rank_exibe_totais_e_regra_do_mapeamento(self):
         config = RankJobConfig(
-            mother_file='mae.xlsx', output_dir='.', year=2026, month=10,
+            mother_file='mae.xlsx', final_file='final.xlsx', output_dir='.', year=2026, month=10,
             previous_rank='rank-anterior.xlsx',
         )
         counts = {
@@ -41,6 +41,7 @@ class ProcessingReportTests(unittest.TestCase):
             datetime(2026, 11, 14, 12, 0),
         )
         self.assertIn('Ocorrências com supervisão mapeada: 19', text)
+        self.assertIn('Relatório final mais recente usado na comparação: final.xlsx', text)
         self.assertIn('Ocorrências sem supervisão mapeada: 1', text)
         self.assertIn('A supervisão é localizada primeiro pelo campo Técnico.', text)
         self.assertIn('Supervisor e Prestador', text)

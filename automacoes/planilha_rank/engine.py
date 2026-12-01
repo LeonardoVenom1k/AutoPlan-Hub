@@ -238,6 +238,69 @@ def _overlay(base, update):
     return result
 
 
+def apply_final_report(daily_records, inconformities, final_records, report=None):
+    """Atualiza a base da Rank com o resultado mais recente do relatório final."""
+    report = report if report is not None else []
+    final_inconformities = mother_engine.monthly_inconformities(final_records, report)
+    daily_updated = 0
+    inconformities_updated = 0
+    inconformities_added = 0
+
+    updated_daily = []
+    for daily in daily_records:
+        final = mother_engine.find_final_record(
+            daily, final_records, accept_unique_contract=True,
+        )
+        if final is None:
+            updated_daily.append(dict(daily))
+            continue
+        merged = _overlay(daily, final)
+        mother_engine.synchronize_visit_result(merged, final)
+        updated_daily.append(merged)
+        daily_updated += 1
+
+    updated_inconformities = []
+    for current in inconformities:
+        final = mother_engine.find_final_record(
+            current, final_records, accept_unique_contract=True,
+        )
+        if final is None:
+            updated_inconformities.append(dict(current))
+            continue
+        previous_category = mother_engine.official_category(current.get('observacoes'))
+        merged = _overlay(current, final)
+        mother_engine.synchronize_visit_result(merged, final)
+        final_inc = mother_engine.find_final_record(
+            current, final_inconformities, accept_unique_contract=True,
+        )
+        if final_inc is not None:
+            merged = _overlay(merged, final_inc)
+            mother_engine.synchronize_visit_result(merged, final_inc)
+        elif previous_category:
+            merged['observacoes'] = previous_category
+        updated_inconformities.append(merged)
+        inconformities_updated += 1
+
+    for final_inc in final_inconformities:
+        existing = mother_engine.find_final_record(
+            final_inc, updated_inconformities, accept_unique_contract=True,
+        )
+        if existing is not None:
+            continue
+        item = dict(final_inc)
+        mother_engine.synchronize_visit_result(item, final_inc)
+        updated_inconformities.append(item)
+        inconformities_added += 1
+
+    report.append(
+        f'Relatório final comparado: {len(final_records)} registro(s); '
+        f'{daily_updated} visita(s) diária(s) atualizada(s), '
+        f'{inconformities_updated} inconformidade(s) atualizada(s) e '
+        f'{inconformities_added} adicionada(s).'
+    )
+    return updated_daily, updated_inconformities
+
+
 def build_base_rank(daily_records, inconformities):
     penalties = []
     for record in inconformities:
@@ -447,11 +510,19 @@ def _write_simple_table(ws, start_row, headers, rows, table_name, widths=None,
             ws.column_dimensions[ws.cell(1, index).column_letter].width = width
 
 
-def create_rank_workbook(mother_file, output, previous_rank='', report=None, progress=None):
+def create_rank_workbook(mother_file, output, previous_rank='', report=None, progress=None,
+                         final_file='', year=None, month=None):
     report = report if report is not None else []
     if progress:
         progress(8, 'Lendo a Planilha Mãe...')
     daily, inconformities, _ = read_mother(mother_file)
+    if final_file:
+        if progress:
+            progress(11, 'Comparando a Planilha Mãe com o relatório final mais recente...')
+        final_records = mother_engine.read_monthly_records(final_file, year, month)
+        daily, inconformities = apply_final_report(
+            daily, inconformities, final_records, report,
+        )
     if progress:
         if previous_rank:
             progress(14, 'Mapeando supervisão pelos técnicos da Planilha Rank anterior...')

@@ -19,6 +19,29 @@ def record(identifier, provider, stage='Concluído', observation=None, client='C
 
 
 class PlanilhaRankTests(unittest.TestCase):
+    def test_relatorio_final_atualiza_status_e_inconformidades(self):
+        daily = [record(1, 'Prestador A', 'Agendada')]
+        final = [record(1, 'Prestador A', 'Concluído')]
+        final.append(
+            record(2, 'Prestador B', 'Cancelada')
+            | {'motivo cancelamento': 'Atrasado - Técnico não informou'}
+        )
+        report = []
+
+        updated_daily, updated_inconformities = engine.apply_final_report(
+            daily, [], final, report,
+        )
+
+        self.assertEqual(updated_daily[0]['etapa visita'], 'Concluído')
+        self.assertEqual(updated_daily[0]['status'], 'Concluído')
+        self.assertEqual(updated_inconformities[0]['_id'], '2')
+        self.assertEqual(
+            updated_inconformities[0]['observacoes'],
+            'Atrasado - Técnico não informou',
+        )
+        self.assertEqual(len(engine.build_base_rank(updated_daily, updated_inconformities)), 2)
+        self.assertTrue(any('Relatório final comparado: 2 registro(s)' in item for item in report))
+
     def test_painel_supervisao_exibe_supervisor_e_prestadores(self):
         self.assertEqual(
             engine.SUPERVISION_ROW_FIELDS,
