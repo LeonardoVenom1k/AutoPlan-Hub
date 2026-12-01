@@ -6,12 +6,12 @@ Central local de automações para rotinas operacionais.
 
 **Repositório oficial:** [github.com/LeonardoVenom1k/AutoPlan-Hub](https://github.com/LeonardoVenom1k/AutoPlan-Hub)
 
-**Versão:** 0.9.2
+**Versão:** 0.10.0
 **Desenvolvido por:** Leonardo Aguiar
 
 ## Automações disponíveis
 
-O rodapé do menu possui um botão `?` que abre a central de ajuda, com acesso ao repositório, à documentação do projeto e a uma área reservada para futuros vídeos tutoriais.
+O rodapé do menu possui um botão `?` que abre a central de ajuda, com acesso ao repositório, à documentação local atualizada e a uma área reservada para futuros vídeos tutoriais. Antes de abrir o Word, o programa verifica a versão publicada, valida sua assinatura e mantém uma cópia em `%LOCALAPPDATA%\AutoPlan Hub\Documentacao`.
 
 Ao abrir uma automação, configuração ou ajuda, o menu é ocultado. Ele reaparece automaticamente quando a janela atual é fechada, mantendo apenas uma tela do AutoPlan Hub visível por vez.
 
@@ -103,6 +103,7 @@ Empresa: (empresa obtida da planilha)
 - Oferece três modelos: Logística, Raízen e SPTrans.
 - Logística está disponível nesta versão; Raízen e SPTrans permanecem bloqueadas.
 - Mantém todos os registros e cria um novo arquivo, sem sobrescrever a planilha original.
+- Permite informar o nome da planilha limpa e lembra esse nome no próximo uso para exigir apenas pequenos ajustes.
 - Reconhece o relatório bruto com cabeçalho na linha 4 e arquivos já estruturados com cabeçalho na linha 1.
 - Reorganiza os dados em 16 colunas e ordena pela Data Início.
 - Aplica as cores operacionais para Cancelada, Concluído, Em Andamento e Aguardando ação gestor.
@@ -134,7 +135,7 @@ Também é possível abrir pelo arquivo `Abrir AutoPlan Hub.bat`.
 ## Executável e atualizações
 
 - O executável pronto para Windows fica na pasta [`executavel`](executavel/).
-- O número da versão faz parte do nome, por exemplo `AutoPlan-Hub-v0.9.2.exe`.
+- O número da versão faz parte do nome, por exemplo `AutoPlan-Hub-v0.10.0.exe`.
 - O botão pequeno no rodapé consulta o `manifest.json` publicado no GitHub.
 - A consulta é feita automaticamente ao abrir o programa e repetida a cada uma hora enquanto ele permanecer aberto.
 - Verde significa que a versão instalada é a mais recente e o botão permanece bloqueado.
@@ -148,7 +149,8 @@ Também é possível abrir pelo arquivo `Abrir AutoPlan Hub.bat`.
 ```text
 automacoes/
 ├── ajuda/
-│   └── ui.py       # ajuda, documentação e área de vídeos tutoriais
+│   ├── service.py  # download, integridade e atualização da documentação local
+│   └── ui.py       # ajuda, documentação, repositório e área de vídeos tutoriais
 ├── ambiente_trabalho/
 │   ├── service.py  # preferências persistentes e abertura das ferramentas
 │   └── ui.py       # seleção entre Desktop, Web, sites, pasta e Bloco de Notas

@@ -234,7 +234,7 @@ def configure_document(doc):
     table.columns[0].width = Cm(12.5)
     table.columns[1].width = Cm(4.1)
     left = table.cell(0, 0).paragraphs[0]
-    left.add_run('Leonardo Aguiar   |   AutoPlan Hub 0.9.2').font.size = Pt(8.5)
+    left.add_run('Leonardo Aguiar   |   AutoPlan Hub 0.10.0').font.size = Pt(8.5)
     left.runs[0].font.color.rgb = RGBColor.from_string(MUTED)
     add_page_number(table.cell(0, 1).paragraphs[0])
     set_table_borders(table, color='FFFFFF', size='0')
@@ -276,8 +276,8 @@ def build():
     doc.add_paragraph()
     cover = doc.add_table(rows=4, cols=2)
     cover_data = [
-        ('Versão do software', '0.9.2'),
-        ('Versão do documento', '6.0'),
+        ('Versão do software', '0.10.0'),
+        ('Versão do documento', '7.0'),
         ('Responsável', 'Leonardo Aguiar'),
         ('Data de emissão', '1 de dezembro de 2026'),
     ]
@@ -327,7 +327,7 @@ def build():
     add_heading(doc, 'Apresentação', 1)
     add_body(doc, 'Este documento registra a finalidade, a arquitetura, as regras de funcionamento, os procedimentos de uso e o histórico de versões do AutoPlan Hub. Ele serve como referência para operação, manutenção, evolução e publicação controlada do projeto em um repositório público.')
     add_body(doc, 'Repositório oficial: https://github.com/LeonardoVenom1k/AutoPlan-Hub')
-    add_body(doc, 'A versão 0.9.2 mantém somente uma tela do AutoPlan Hub visível por vez. Ao abrir uma automação, configuração ou ajuda, o menu é ocultado e reaparece automaticamente quando a janela atual é fechada.')
+    add_body(doc, 'A versão 0.10.0 permite definir e memorizar o nome da planilha limpa. A central de ajuda também passa a verificar, validar e armazenar a documentação atualizada em uma pasta local padrão do Windows antes de abri-la.')
 
     doc.add_page_break()
     p = doc.add_paragraph()
@@ -343,7 +343,7 @@ def build():
     add_heading(doc, '1 Visão geral do produto', 1)
     add_heading(doc, '1.1 Objetivo', 2)
     add_body(doc, 'O AutoPlan Hub centraliza automações operacionais em uma única interface. Cada automação é isolada em seu próprio módulo, o que reduz o impacto de mudanças, facilita testes e permite acrescentar novas funções sem transformar o projeto em um único arquivo difícil de manter.')
-    add_heading(doc, '1.2 Escopo da versão 0.9.2', 2)
+    add_heading(doc, '1.2 Escopo da versão 0.10.0', 2)
     add_bullets(doc, [
         'Menu principal com o Ambiente de Trabalho como primeira opção e as automações de planilhas logo abaixo.',
         'Preferências persistentes para abrir WhatsApp, Outlook e Teams no Desktop ou no Chrome.',
@@ -354,7 +354,8 @@ def build():
         'Menu rolável e altura inicial compatível com telas menores e com a barra de tarefas do Windows.',
         'Executável único para Windows com a versão incorporada ao nome do arquivo.',
         'Botão de atualização no rodapé com estados de verificação, versão atual e nova versão disponível.',
-        'Botão de ajuda no rodapé com acesso ao repositório, à documentação e à área reservada para vídeos tutoriais.',
+        'Botão de ajuda no rodapé com acesso ao repositório, à documentação local atualizada e à área reservada para vídeos tutoriais.',
+        'Download seguro da documentação para a pasta local do usuário, com verificação SHA-256 e uso da cópia existente quando a internet estiver indisponível.',
         'Validação do endereço, nome e assinatura SHA-256 antes da substituição do executável.',
         'Verificação automática de atualização na abertura e a cada sessenta minutos.',
         'Módulo planejado Cobrador automático exibido de forma bloqueada.',
@@ -388,6 +389,7 @@ def build():
     architecture = [
         ('main.py', 'Menu principal do AutoPlan Hub e abertura dos módulos.'),
         ('automacoes/ajuda/ui.py', 'Central de ajuda, documentação, repositório e futuros vídeos tutoriais.'),
+        ('automacoes/ajuda/service.py', 'Verificação, download e integridade da documentação armazenada localmente.'),
         ('app_info.py', 'Nome, autor, versão, caminhos do ícone e centralização das janelas.'),
         ('automacoes/planilha_mae/ui.py', 'Tela do Consolidador, seleção de arquivos, progresso e mensagens.'),
         ('automacoes/planilha_mae/service.py', 'Validação, criação, atualização, backup e relatório de processamento.'),
@@ -518,6 +520,7 @@ def build():
     add_heading(doc, '6 Limpeza de planilhas diárias', 1)
     add_heading(doc, '6.1 Modelos disponíveis', 2)
     add_body(doc, 'A tela apresenta as opções Logística, Raízen e SPTrans. Somente Logística está ativa nesta versão. Raízen e SPTrans permanecem visíveis e bloqueadas para indicar as próximas etapas sem permitir um processamento com regras ainda não aprovadas.')
+    add_body(doc, 'O usuário informa separadamente a pasta e o nome da planilha limpa. O nome é salvo no perfil do Windows e reaparece no próximo uso, permitindo alterar somente a data ou outro trecho necessário. A extensão .xlsx é acrescentada automaticamente quando estiver ausente.')
     add_heading(doc, '6.2 Limpeza da Logística', 2)
     add_body(doc, 'O serviço reconhece relatórios brutos com cabeçalho na linha 4 e planilhas já estruturadas com cabeçalho na linha 1. Os dados são reorganizados em 16 colunas: Id contrato, Cliente, Técnico, Prestador de Serviço do Técnico, Tipo visita, Etapa Visita, Status, Observações, Informações, Motivo Cancelamento da Visita, Data Inicio, Data Fim, Data Visita Inicio, Data Visita Fim, Placa e Frota. Todos os registros são mantidos e ordenados por Data Início.')
     add_heading(doc, '6.3 Cores e filtro inicial', 2)
@@ -607,7 +610,7 @@ def build():
 
     add_heading(doc, '10 Versionamento Git e publicação', 1)
     add_heading(doc, '10.1 Modelo de versão', 2)
-    add_body(doc, 'O projeto usa versionamento semântico no formato MAJOR.MINOR.PATCH. MAJOR indica mudança incompatível, MINOR indica nova funcionalidade compatível e PATCH indica correção compatível. A versão atual é 0.9.2, que otimiza a navegação mantendo somente uma tela do AutoPlan Hub visível por vez.')
+    add_body(doc, 'O projeto usa versionamento semântico no formato MAJOR.MINOR.PATCH. MAJOR indica mudança incompatível, MINOR indica nova funcionalidade compatível e PATCH indica correção compatível. A versão atual é 0.10.0, que adiciona o nome persistente da planilha limpa e a atualização segura da documentação local.')
     add_heading(doc, '10.2 Convenção de commits', 2)
     commits = [
         ('feat:', 'Nova funcionalidade.'), ('fix:', 'Correção de defeito.'),
@@ -709,6 +712,7 @@ def build():
         ['0.9.0','6.0','01/12/2026','Leonardo Aguiar','Agendamentos sem placa removido e Limpeza de Planilhas Diárias criada com o modelo Logística.'],
         ['0.9.1','6.1','01/12/2026','Leonardo Aguiar','Gerador de Planilha Rank passou a comparar obrigatoriamente o relatório final mais recente.'],
         ['0.9.2','6.2','01/12/2026','Leonardo Aguiar','Menu ocultado durante o uso dos módulos e restaurado automaticamente ao fechar a tela atual.'],
+        ['0.10.0','7.0','01/12/2026','Leonardo Aguiar','Nome de saída da limpeza persistente e documentação local verificada, atualizada e validada por SHA-256.'],
     ]:
         row=versions.add_row().cells
         for i,value in enumerate(values): row[i].text=value
