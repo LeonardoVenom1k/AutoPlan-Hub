@@ -9,7 +9,8 @@ from tkinter import filedialog, messagebox, ttk
 from app_info import (APP_AUTHOR, APP_NAME, APP_VERSION, REVIEW_NOTICE,
                       apply_window_icon, center_window, play_notification_sound)
 from automacoes.planilha_mae.theme import COLORS, configure_styles
-from .service import clean_logistics
+from .service import (CleanupPreferences, clean_logistics, load_preferences,
+                      normalized_output_name, save_preferences)
 
 
 class CleanupWindow(tk.Tk):
@@ -21,7 +22,9 @@ class CleanupWindow(tk.Tk):
         apply_window_icon(self)
         configure_styles(self)
         self.source = tk.StringVar()
-        self.destination = tk.StringVar()
+        preferences = load_preferences()
+        self.destination_dir = tk.StringVar()
+        self.output_name = tk.StringVar(value=preferences.output_name)
         self.model = tk.StringVar(value='logistica')
         self._build()
         center_window(self, 920, 650)
@@ -56,16 +59,22 @@ class CleanupWindow(tk.Tk):
         ttk.Entry(files, textvariable=self.source, state='readonly').grid(
             row=1, column=1, sticky='ew', padx=10)
         ttk.Button(files, text='Selecionar', command=self._pick_source).grid(row=1, column=2)
-        ttk.Label(files, text='Salvar planilha limpa', style='Card.TLabel').grid(
+        ttk.Label(files, text='Pasta para salvar', style='Card.TLabel').grid(
             row=2, column=0, sticky='w', pady=(12, 0))
-        ttk.Entry(files, textvariable=self.destination, state='readonly').grid(
+        ttk.Entry(files, textvariable=self.destination_dir, state='readonly').grid(
             row=2, column=1, sticky='ew', padx=10, pady=(12, 0))
-        ttk.Button(files, text='Escolher destino', command=self._pick_destination).grid(
+        ttk.Button(files, text='Escolher pasta', command=self._pick_destination).grid(
             row=2, column=2, pady=(12, 0))
+        ttk.Label(files, text='Nome da planilha limpa', style='Card.TLabel').grid(
+            row=3, column=0, sticky='w', pady=(12, 0))
+        ttk.Entry(files, textvariable=self.output_name).grid(
+            row=3, column=1, sticky='ew', padx=10, pady=(12, 0))
+        ttk.Label(files, text='O nome será lembrado no próximo uso.',
+                  style='Muted.TLabel').grid(row=3, column=2, sticky='w', pady=(12, 0))
         ttk.Label(files, text=('O original permanece intacto. O resultado inicia filtrado para a data '
                                'de hoje e oculta clientes SPTrans, sem excluir nenhum registro.'),
                   style='Muted.TLabel', wraplength=760, justify='left').grid(
-            row=3, column=0, columnspan=3, sticky='w', pady=(12, 0))
+            row=4, column=0, columnspan=3, sticky='w', pady=(12, 0))
 
         self.status = ttk.Label(body, text='Selecione a planilha diária de Logística.',
                                 style='Muted.TLabel')
@@ -87,19 +96,24 @@ class CleanupWindow(tk.Tk):
             return
         self.source.set(path)
         source = Path(path)
-        self.destination.set(str(source.with_name(f'{source.stem}_Limpa.xlsx')))
+        self.destination_dir.set(str(source.parent))
         self.status.config(text='Planilha selecionada. Confira o destino e execute a limpeza.')
 
     def _pick_destination(self):
-        path = filedialog.asksaveasfilename(title='Salvar planilha limpa', defaultextension='.xlsx',
-                                            filetypes=[('Planilha do Excel', '*.xlsx')],
-                                            initialfile='Planilha_Logistica_Limpa.xlsx')
+        path = filedialog.askdirectory(
+            title='Selecione a pasta para salvar a planilha limpa',
+            initialdir=self.destination_dir.get() or None,
+        )
         if path:
-            self.destination.set(path)
+            self.destination_dir.set(path)
 
     def _run(self):
         try:
-            result = clean_logistics(self.source.get(), self.destination.get())
+            name = normalized_output_name(self.output_name.get())
+            destination = Path(self.destination_dir.get()) / name
+            result = clean_logistics(self.source.get(), destination)
+            self.output_name.set(name)
+            save_preferences(CleanupPreferences(name))
         except Exception as exc:
             messagebox.showerror('Falha na limpeza', str(exc))
             return

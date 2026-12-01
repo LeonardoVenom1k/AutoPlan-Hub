@@ -1,6 +1,8 @@
 """Regras de limpeza das planilhas diárias de Logística."""
 from __future__ import annotations
 
+import json
+import os
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -63,6 +65,51 @@ class CleanupResult:
     in_progress_rows: int
     manager_rows: int
     initially_visible: int
+
+
+@dataclass
+class CleanupPreferences:
+    output_name: str = 'Planilha Logística Limpa.xlsx'
+
+
+def preferences_path() -> Path:
+    base = Path(os.environ.get('APPDATA') or Path.home())
+    return base / 'AutoPlan Hub' / 'limpeza_planilhas.json'
+
+
+def load_preferences(path: Path | None = None) -> CleanupPreferences:
+    target = path or preferences_path()
+    if not target.is_file():
+        return CleanupPreferences()
+    try:
+        value = str(json.loads(target.read_text(encoding='utf-8')).get('output_name') or '').strip()
+        return CleanupPreferences(value or CleanupPreferences().output_name)
+    except (OSError, ValueError, TypeError):
+        return CleanupPreferences()
+
+
+def save_preferences(preferences: CleanupPreferences,
+                     path: Path | None = None) -> Path:
+    target = path or preferences_path()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_suffix('.tmp')
+    temporary.write_text(
+        json.dumps({'output_name': preferences.output_name}, ensure_ascii=False, indent=2),
+        encoding='utf-8',
+    )
+    temporary.replace(target)
+    return target
+
+
+def normalized_output_name(value: str) -> str:
+    name = Path(str(value or '').strip()).name
+    if not name:
+        raise ValueError('Informe o nome da planilha limpa.')
+    if any(character in name for character in '<>:"/\\|?*'):
+        raise ValueError('O nome da planilha contém caracteres inválidos.')
+    if not name.casefold().endswith('.xlsx'):
+        name += '.xlsx'
+    return name
 
 
 def _normalized(value: object) -> str:

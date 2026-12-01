@@ -2,7 +2,10 @@ from datetime import date, datetime
 
 from openpyxl import Workbook, load_workbook
 
-from automacoes.limpeza_planilhas.service import OUTPUT_HEADERS, clean_logistics
+from automacoes.limpeza_planilhas.service import (
+    OUTPUT_HEADERS, CleanupPreferences, clean_logistics, load_preferences,
+    normalized_output_name, save_preferences,
+)
 
 
 def _source(path, header_row=4):
@@ -72,3 +75,10 @@ def test_cleanup_never_overwrites_source(tmp_path):
         assert 'diferente do original' in str(exc)
     else:
         raise AssertionError('A origem não pode ser sobrescrita.')
+
+
+def test_cleanup_saves_output_name_preference(tmp_path):
+    path = tmp_path / 'limpeza.json'
+    save_preferences(CleanupPreferences('Logística 02-12-2026.xlsx'), path)
+    assert load_preferences(path).output_name == 'Logística 02-12-2026.xlsx'
+    assert normalized_output_name('Logística 02-12-2026') == 'Logística 02-12-2026.xlsx'
