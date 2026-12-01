@@ -1,17 +1,17 @@
 # -*- coding: utf-8 -*-
 """Tela de ajuda, documentação e futuros vídeos do AutoPlan Hub."""
 import os
+import threading
 import tkinter as tk
 import webbrowser
-from pathlib import Path
 from tkinter import messagebox, ttk
 
 from app_info import APP_AUTHOR, APP_NAME, APP_VERSION, apply_window_icon, center_window
+from .service import (documentation_directory, ensure_local_documentation,
+                      fetch_documentation_release)
 
 
-ROOT = Path(__file__).resolve().parents[2]
 REPOSITORY_URL = 'https://github.com/LeonardoVenom1k/AutoPlan-Hub'
-DOCUMENTATION_URL = REPOSITORY_URL + '/blob/main/docs/Documentacao_AutoPlan_Hub.docx'
 
 
 class HelpWindow(tk.Tk):
@@ -20,6 +20,7 @@ class HelpWindow(tk.Tk):
         self.title(f'{APP_NAME} - Ajuda')
         self.minsize(720, 560)
         self.configure(bg='#EEF3F8')
+        self.documentation_running = False
         apply_window_icon(self)
 
         header = tk.Frame(self, bg='#17365D', padx=28, pady=20)
@@ -34,8 +35,7 @@ class HelpWindow(tk.Tk):
         self._card(
             content, 'Documentação do projeto',
             'Consulte as regras de uso, entradas obrigatórias, validações, segurança e histórico de versões.',
-            [('Abrir no GitHub', lambda: webbrowser.open(DOCUMENTATION_URL)),
-             ('Abrir documento local', self._open_local_document)],
+            [('Abrir documentação', self._open_local_document)],
         ).pack(fill='x')
         self._card(
             content, 'Código e versões',
@@ -72,13 +72,35 @@ class HelpWindow(tk.Tk):
         return card
 
     def _open_local_document(self):
-        path = ROOT / 'docs' / 'Documentacao_AutoPlan_Hub.docx'
-        if not path.is_file():
-            messagebox.showinfo(
-                'Documento local indisponível',
-                'O documento não está junto desta instalação. Use a opção Abrir no GitHub.',
+        if self.documentation_running:
+            return
+        self.documentation_running = True
+        self.title(f'{APP_NAME} - Verificando documentação...')
+        threading.Thread(target=self._documentation_worker, daemon=True).start()
+
+    def _documentation_worker(self):
+        try:
+            release = fetch_documentation_release()
+            path, updated = ensure_local_documentation(release)
+            self.after(0, self._documentation_ready, path, updated, None)
+        except Exception as exc:
+            local = documentation_directory() / 'Documentacao_AutoPlan_Hub.docx'
+            self.after(0, self._documentation_ready, local if local.is_file() else None, False, exc)
+
+    def _documentation_ready(self, path, updated, error):
+        self.documentation_running = False
+        self.title(f'{APP_NAME} - Ajuda')
+        if path is None:
+            messagebox.showerror(
+                'Documentação indisponível',
+                f'Não foi possível verificar ou baixar a documentação:\n{error}',
             )
             return
+        if error:
+            messagebox.showwarning(
+                'Verificação indisponível',
+                'Não foi possível verificar atualizações agora. A cópia local será aberta.',
+            )
         try:
             os.startfile(path)
         except OSError as exc:

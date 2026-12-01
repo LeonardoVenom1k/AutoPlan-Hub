@@ -33,11 +33,19 @@ if (-not (Test-Path -LiteralPath $executable)) {
 }
 
 $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $executable).Hash.ToLowerInvariant()
+$documentation = Join-Path $projectRoot 'docs\Documentacao_AutoPlan_Hub.docx'
+if (-not (Test-Path -LiteralPath $documentation)) {
+    throw "A documentação não foi encontrada: $documentation"
+}
+$documentationHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $documentation).Hash.ToLowerInvariant()
 $manifest = [ordered]@{
     version = $version
     filename = "$name.exe"
     download_url = "https://raw.githubusercontent.com/LeonardoVenom1k/AutoPlan-Hub/main/executavel/$name.exe"
     sha256 = $hash
+    documentation_filename = 'Documentacao_AutoPlan_Hub.docx'
+    documentation_url = 'https://raw.githubusercontent.com/LeonardoVenom1k/AutoPlan-Hub/main/docs/Documentacao_AutoPlan_Hub.docx'
+    documentation_sha256 = $documentationHash
 }
 $manifestJson = $manifest | ConvertTo-Json
 $utf8WithoutBom = New-Object System.Text.UTF8Encoding($false)
