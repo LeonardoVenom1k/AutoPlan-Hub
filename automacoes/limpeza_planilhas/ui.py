@@ -9,7 +9,7 @@ from tkinter import filedialog, messagebox, ttk
 from app_info import (APP_AUTHOR, APP_NAME, APP_VERSION, REVIEW_NOTICE,
                       apply_window_icon, center_window, play_notification_sound)
 from automacoes.planilha_mae.theme import COLORS, configure_styles
-from .service import (YELLOW_TECHNICIANS, CleanupPreferences, clean_logistics,
+from .service import (YELLOW_PROVIDERS, YELLOW_TECHNICIANS, CleanupPreferences, clean_logistics,
                       load_preferences, normalized_output_name, save_preferences)
 
 
@@ -26,6 +26,7 @@ class CleanupWindow(tk.Tk):
         self.destination_dir = tk.StringVar()
         self.output_name = tk.StringVar(value=preferences.output_name)
         self.ms_technicians = list(preferences.ms_technicians)
+        self.ms_providers = list(preferences.ms_providers)
         self.model = tk.StringVar(value='logistica')
         self._build()
         center_window(self, 920, 650)
@@ -116,7 +117,8 @@ class CleanupWindow(tk.Tk):
             self.destination_dir.set(path)
 
     def _technician_summary(self):
-        return f'{len(self.ms_technicians)} técnico(s) cadastrado(s). Um nome por linha.'
+        return (f'{len(self.ms_technicians)} técnico(s) e '
+                f'{len(self.ms_providers)} prestador(es) cadastrado(s).')
 
     def _edit_technicians(self):
         window = tk.Toplevel(self)
@@ -127,46 +129,61 @@ class CleanupWindow(tk.Tk):
         apply_window_icon(window)
         frame = ttk.Frame(window, padding=20)
         frame.pack(fill='both', expand=True)
-        ttk.Label(frame, text='Técnicos MS', style='CardTitle.TLabel').pack(anchor='w')
+        ttk.Label(frame, text='Técnicos e prestadores MS', style='CardTitle.TLabel').pack(anchor='w')
         ttk.Label(
             frame,
-            text=('Digite um técnico por linha, exatamente como costuma aparecer na planilha. '
-                  'Linhas vazias e nomes repetidos serão removidos ao salvar.'),
+            text=('Preencha um nome por linha. A primeira lista compara a coluna Técnico e a '
+                  'segunda compara Prestador de Serviço do Técnico. Linhas vazias e repetidas '
+                  'serão removidas ao salvar.'),
             style='Muted.TLabel', wraplength=620, justify='left',
         ).pack(anchor='w', pady=(5, 10))
-        editor = tk.Text(frame, height=15, width=78, font=('Segoe UI', 10), wrap='none')
-        editor.pack(fill='both', expand=True)
-        editor.insert('1.0', '\n'.join(self.ms_technicians))
+        ttk.Label(frame, text='Técnicos MS — coluna Técnico', style='Card.TLabel').pack(
+            anchor='w', pady=(4, 3))
+        technician_editor = tk.Text(frame, height=7, width=78, font=('Segoe UI', 10), wrap='none')
+        technician_editor.pack(fill='both', expand=True)
+        technician_editor.insert('1.0', '\n'.join(self.ms_technicians))
+        ttk.Label(frame, text='Prestadores MS — coluna Prestador de Serviço do Técnico',
+                  style='Card.TLabel').pack(anchor='w', pady=(10, 3))
+        provider_editor = tk.Text(frame, height=7, width=78, font=('Segoe UI', 10), wrap='none')
+        provider_editor.pack(fill='both', expand=True)
+        provider_editor.insert('1.0', '\n'.join(self.ms_providers))
         actions = ttk.Frame(frame)
         actions.pack(fill='x', pady=(12, 0))
 
         def restore_defaults():
-            editor.delete('1.0', 'end')
-            editor.insert('1.0', '\n'.join(YELLOW_TECHNICIANS))
+            technician_editor.delete('1.0', 'end')
+            technician_editor.insert('1.0', '\n'.join(YELLOW_TECHNICIANS))
+            provider_editor.delete('1.0', 'end')
+            provider_editor.insert('1.0', '\n'.join(YELLOW_PROVIDERS))
 
         def save_list():
-            unique = []
-            known = set()
-            for line in editor.get('1.0', 'end').splitlines():
-                name = line.strip()
-                key = name.casefold()
-                if name and key not in known:
-                    known.add(key)
-                    unique.append(name)
-            if not unique:
-                messagebox.showerror('Lista vazia', 'Informe pelo menos um técnico MS.', parent=window)
+            def cleaned(editor):
+                unique, known = [], set()
+                for line in editor.get('1.0', 'end').splitlines():
+                    name = line.strip()
+                    key = name.casefold()
+                    if name and key not in known:
+                        known.add(key)
+                        unique.append(name)
+                return unique
+            technicians = cleaned(technician_editor)
+            providers = cleaned(provider_editor)
+            if not technicians and not providers:
+                messagebox.showerror('Listas vazias', 'Informe pelo menos um técnico ou prestador MS.', parent=window)
                 return
-            self.ms_technicians = unique
+            self.ms_technicians = technicians
+            self.ms_providers = providers
             self.technician_summary.config(text=self._technician_summary())
             save_preferences(CleanupPreferences(
-                normalized_output_name(self.output_name.get()), tuple(unique)))
+                normalized_output_name(self.output_name.get()),
+                tuple(technicians), tuple(providers)))
             window.destroy()
 
         ttk.Button(actions, text='Restaurar lista padrão', command=restore_defaults).pack(side='left')
         ttk.Button(actions, text='Cancelar', command=window.destroy).pack(side='right')
         ttk.Button(actions, text='Salvar lista', style='Primary.TButton',
                    command=save_list).pack(side='right', padx=(0, 8))
-        center_window(window, 720, 520)
+        center_window(window, 720, 650)
 
     def _run(self):
         try:
@@ -175,9 +192,11 @@ class CleanupWindow(tk.Tk):
             result = clean_logistics(
                 self.source.get(), destination,
                 yellow_technicians=tuple(self.ms_technicians),
+                yellow_providers=tuple(self.ms_providers),
             )
             self.output_name.set(name)
-            save_preferences(CleanupPreferences(name, tuple(self.ms_technicians)))
+            save_preferences(CleanupPreferences(
+                name, tuple(self.ms_technicians), tuple(self.ms_providers)))
         except Exception as exc:
             messagebox.showerror('Falha na limpeza', str(exc))
             return

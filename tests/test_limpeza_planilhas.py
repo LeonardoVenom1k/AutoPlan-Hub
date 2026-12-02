@@ -47,6 +47,9 @@ def test_logistics_cleanup_reorders_formats_and_preserves_all_rows(tmp_path):
     assert [sheet.cell(row, 1).value for row in range(2, 5)] == [1, 3, 2]
     assert sheet.max_column == 16
     assert sheet.auto_filter.ref == 'A1:P4'
+    assert sheet.freeze_panes == 'A2'
+    assert sheet['A1'].fill.fgColor.rgb == '004472C4'
+    assert sheet['A1'].font.color.rgb == '00FFFFFF'
     assert sheet.row_dimensions[3].hidden is True
     assert sheet['A2'].fill.fgColor.rgb == '0092D050'
     assert sheet['A3'].fill.fgColor.rgb == '00FF0000'
@@ -86,7 +89,11 @@ def test_cleanup_saves_output_name_preference(tmp_path):
 
 def test_cleanup_saves_custom_ms_technicians(tmp_path):
     path = tmp_path / 'limpeza.json'
-    preferences = CleanupPreferences('Limpa.xlsx', ('Técnico Existente', 'Técnico Novo MS'))
+    preferences = CleanupPreferences(
+        'Limpa.xlsx', ('Técnico Existente', 'Técnico Novo MS'),
+        ('Prestador Existente', 'Prestador Novo MS'),
+    )
     save_preferences(preferences, path)
     loaded = load_preferences(path)
     assert loaded.ms_technicians == ('Técnico Existente', 'Técnico Novo MS')
+    assert loaded.ms_providers == ('Prestador Existente', 'Prestador Novo MS')

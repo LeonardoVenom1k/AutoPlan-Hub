@@ -71,6 +71,7 @@ class CleanupResult:
 class CleanupPreferences:
     output_name: str = 'Planilha Logística Limpa.xlsx'
     ms_technicians: tuple[str, ...] = YELLOW_TECHNICIANS
+    ms_providers: tuple[str, ...] = YELLOW_PROVIDERS
 
 
 def preferences_path() -> Path:
@@ -89,9 +90,14 @@ def load_preferences(path: Path | None = None) -> CleanupPreferences:
         if not isinstance(technicians, list):
             technicians = list(YELLOW_TECHNICIANS)
         technicians = tuple(str(item).strip() for item in technicians if str(item).strip())
+        providers = payload.get('ms_providers', YELLOW_PROVIDERS)
+        if not isinstance(providers, list):
+            providers = list(YELLOW_PROVIDERS)
+        providers = tuple(str(item).strip() for item in providers if str(item).strip())
         return CleanupPreferences(
             value or CleanupPreferences().output_name,
             technicians or YELLOW_TECHNICIANS,
+            providers or YELLOW_PROVIDERS,
         )
     except (OSError, ValueError, TypeError):
         return CleanupPreferences()
@@ -106,6 +112,7 @@ def save_preferences(preferences: CleanupPreferences,
         json.dumps({
             'output_name': preferences.output_name,
             'ms_technicians': list(preferences.ms_technicians),
+            'ms_providers': list(preferences.ms_providers),
         }, ensure_ascii=False, indent=2),
         encoding='utf-8',
     )
@@ -156,7 +163,8 @@ def _contains_any(text: str, values: tuple[str, ...]) -> bool:
 
 
 def _is_yellow(client: object, technician: object, provider: object,
-               yellow_technicians: tuple[str, ...] = YELLOW_TECHNICIANS) -> bool:
+               yellow_technicians: tuple[str, ...] = YELLOW_TECHNICIANS,
+               yellow_providers: tuple[str, ...] = YELLOW_PROVIDERS) -> bool:
     client_text = _normalized(client)
     tech_text = _normalized(technician)
     provider_text = _normalized(provider)
@@ -165,7 +173,7 @@ def _is_yellow(client: object, technician: object, provider: object,
     yellow = any(item in str(provider or '').casefold() for item in states)
     yellow = yellow or _contains_any(tech_text, yellow_technicians)
     yellow = yellow or 'suzano ms' in client_text
-    yellow = yellow or _contains_any(provider_text, YELLOW_PROVIDERS)
+    yellow = yellow or _contains_any(provider_text, yellow_providers)
     if 'ameri rast' in tech_text or 'americana sp' in provider_text:
         return False
     return yellow
@@ -182,7 +190,8 @@ def _sort_key(row: list[object]):
 
 def clean_logistics(source: str | Path, destination: str | Path,
                     filter_day: date | None = None,
-                    yellow_technicians: tuple[str, ...] = YELLOW_TECHNICIANS) -> CleanupResult:
+                    yellow_technicians: tuple[str, ...] = YELLOW_TECHNICIANS,
+                    yellow_providers: tuple[str, ...] = YELLOW_PROVIDERS) -> CleanupResult:
     source_path = Path(source)
     destination_path = Path(destination)
     if not source_path.is_file():
@@ -222,13 +231,15 @@ def clean_logistics(source: str | Path, destination: str | Path,
         'manager': PatternFill('solid', fgColor='FFCCFF'),
     }
     counts = {'yellow': 0, 'cancelled': 0, 'completed': 0, 'progress': 0, 'manager': 0}
+    header_fill = PatternFill('solid', fgColor='4472C4')
     for cell in sheet[1]:
-        cell.font = Font(bold=True)
+        cell.font = Font(bold=True, color='FFFFFF')
+        cell.fill = header_fill
     for row_index, values in enumerate(rows, start=2):
         fill = None
         font_color = '000000'
         yellow_candidate = _is_yellow(
-            values[1], values[2], values[3], yellow_technicians,
+            values[1], values[2], values[3], yellow_technicians, yellow_providers,
         )
         if yellow_candidate:
             fill = fills['yellow']
@@ -292,6 +303,7 @@ def clean_logistics(source: str | Path, destination: str | Path,
         visible += int(show)
 
     sheet.sheet_view.showGridLines = True
+    sheet.freeze_panes = 'A2'
     output.calculation.fullCalcOnLoad = True
     output.calculation.forceFullCalc = True
     output.calculation.iterate = True
