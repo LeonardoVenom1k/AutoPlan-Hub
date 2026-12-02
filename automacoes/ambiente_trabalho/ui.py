@@ -8,6 +8,7 @@ from automacoes.ambiente_trabalho.service import (
     launch_environment,
     load_config,
     save_config,
+    set_startup_enabled,
 )
 
 
@@ -94,6 +95,18 @@ class WorkEnvironmentWindow(tk.Tk):
             text='Quando marcada, esta opção abre o Chrome sem repetir os links selecionados.',
             bg='white', fg='#64748B', font=('Segoe UI', 9),
         ).pack(anchor='w', padx=(24, 0), pady=(4, 0))
+        start_with_windows = tk.BooleanVar(value=self.config_data.start_with_windows)
+        self.vars['start_with_windows'] = start_with_windows
+        ttk.Checkbutton(
+            browser,
+            text='Iniciar com o Windows e abrir automaticamente este ambiente',
+            variable=start_with_windows,
+        ).pack(anchor='w', pady=(12, 0))
+        tk.Label(
+            browser,
+            text='Ao entrar no computador, abre os aplicativos, sites e pastas marcados acima.',
+            bg='white', fg='#64748B', font=('Segoe UI', 9),
+        ).pack(anchor='w', padx=(24, 0), pady=(4, 0))
 
         note = tk.Label(body,
                         text='As escolhas ficam salvas somente neste computador. O AutoPlan Hub não fecha o Chrome nem altera abas já abertas.',
@@ -120,12 +133,14 @@ class WorkEnvironmentWindow(tk.Tk):
             downloads_enabled=self.vars['downloads_enabled'].get(),
             notepad_enabled=self.vars['notepad_enabled'].get(),
             chrome_restores_tabs=self.vars['chrome_restores_tabs'].get(),
+            start_with_windows=self.vars['start_with_windows'].get(),
         )
 
     def _save(self, show_message=True):
         try:
             self.config_data = self._config_from_form()
             save_config(self.config_data)
+            set_startup_enabled(self.config_data.start_with_windows)
             if show_message:
                 messagebox.showinfo('Preferências salvas', 'Suas escolhas foram salvas neste computador.')
             return True

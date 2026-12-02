@@ -3,6 +3,7 @@ from automacoes.ambiente_trabalho.service import (
     load_config,
     save_config,
     selected_web_urls,
+    startup_command,
 )
 
 
@@ -47,3 +48,11 @@ def test_preferencia_de_restauracao_do_chrome_e_persistida(tmp_path):
     config = WorkEnvironmentConfig(chrome_restores_tabs=True)
     save_config(config, path)
     assert load_config(path).chrome_restores_tabs is True
+
+
+def test_preferencia_de_inicio_automatico_e_persistida(tmp_path):
+    path = tmp_path / 'preferencias.json'
+    config = WorkEnvironmentConfig(start_with_windows=True)
+    save_config(config, path)
+    assert load_config(path).start_with_windows is True
+    assert '--auto-ambiente' in startup_command()

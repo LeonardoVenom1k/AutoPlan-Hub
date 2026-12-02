@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import webbrowser
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -41,6 +42,7 @@ class WorkEnvironmentConfig:
     downloads_enabled: bool = True
     notepad_enabled: bool = True
     chrome_restores_tabs: bool = False
+    start_with_windows: bool = False
 
 
 def config_path() -> Path:
@@ -75,6 +77,33 @@ def save_config(config: WorkEnvironmentConfig, path: Path | None = None) -> Path
     )
     temporary.replace(target)
     return target
+
+
+def startup_command() -> str:
+    if getattr(sys, 'frozen', False):
+        return f'"{Path(sys.executable).resolve()}" --auto-ambiente'
+    python = Path(sys.executable)
+    pythonw = python.with_name('pythonw.exe')
+    launcher = pythonw if pythonw.is_file() else python
+    main = Path(__file__).resolve().parents[2] / 'main.py'
+    return f'"{launcher}" "{main}" --auto-ambiente'
+
+
+def set_startup_enabled(enabled: bool) -> None:
+    if os.name != 'nt':
+        if enabled:
+            raise OSError('O início automático está disponível somente no Windows.')
+        return
+    import winreg
+    key_path = r'Software\Microsoft\Windows\CurrentVersion\Run'
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key_path, 0, winreg.KEY_SET_VALUE) as key:
+        if enabled:
+            winreg.SetValueEx(key, 'AutoPlan Hub Ambiente', 0, winreg.REG_SZ, startup_command())
+        else:
+            try:
+                winreg.DeleteValue(key, 'AutoPlan Hub Ambiente')
+            except FileNotFoundError:
+                pass
 
 
 def find_chrome() -> Path | None:
