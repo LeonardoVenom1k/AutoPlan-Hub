@@ -82,3 +82,11 @@ def test_cleanup_saves_output_name_preference(tmp_path):
     save_preferences(CleanupPreferences('Logística 02-12-2026.xlsx'), path)
     assert load_preferences(path).output_name == 'Logística 02-12-2026.xlsx'
     assert normalized_output_name('Logística 02-12-2026') == 'Logística 02-12-2026.xlsx'
+
+
+def test_cleanup_saves_custom_ms_technicians(tmp_path):
+    path = tmp_path / 'limpeza.json'
+    preferences = CleanupPreferences('Limpa.xlsx', ('Técnico Existente', 'Técnico Novo MS'))
+    save_preferences(preferences, path)
+    loaded = load_preferences(path)
+    assert loaded.ms_technicians == ('Técnico Existente', 'Técnico Novo MS')

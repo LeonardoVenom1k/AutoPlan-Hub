@@ -70,10 +70,11 @@ class CleanupResult:
 @dataclass
 class CleanupPreferences:
     output_name: str = 'Planilha Logística Limpa.xlsx'
+    ms_technicians: tuple[str, ...] = YELLOW_TECHNICIANS
 
 
 def preferences_path() -> Path:
-    base = Path(os.environ.get('APPDATA') or Path.home())
+    base = Path(os.environ.get('LOCALAPPDATA') or os.environ.get('APPDATA') or Path.home())
     return base / 'AutoPlan Hub' / 'limpeza_planilhas.json'
 
 
@@ -82,8 +83,16 @@ def load_preferences(path: Path | None = None) -> CleanupPreferences:
     if not target.is_file():
         return CleanupPreferences()
     try:
-        value = str(json.loads(target.read_text(encoding='utf-8')).get('output_name') or '').strip()
-        return CleanupPreferences(value or CleanupPreferences().output_name)
+        payload = json.loads(target.read_text(encoding='utf-8'))
+        value = str(payload.get('output_name') or '').strip()
+        technicians = payload.get('ms_technicians', YELLOW_TECHNICIANS)
+        if not isinstance(technicians, list):
+            technicians = list(YELLOW_TECHNICIANS)
+        technicians = tuple(str(item).strip() for item in technicians if str(item).strip())
+        return CleanupPreferences(
+            value or CleanupPreferences().output_name,
+            technicians or YELLOW_TECHNICIANS,
+        )
     except (OSError, ValueError, TypeError):
         return CleanupPreferences()
 
@@ -94,7 +103,10 @@ def save_preferences(preferences: CleanupPreferences,
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = target.with_suffix('.tmp')
     temporary.write_text(
-        json.dumps({'output_name': preferences.output_name}, ensure_ascii=False, indent=2),
+        json.dumps({
+            'output_name': preferences.output_name,
+            'ms_technicians': list(preferences.ms_technicians),
+        }, ensure_ascii=False, indent=2),
         encoding='utf-8',
     )
     temporary.replace(target)
@@ -143,14 +155,15 @@ def _contains_any(text: str, values: tuple[str, ...]) -> bool:
     return any(_normalized(value) in text for value in values)
 
 
-def _is_yellow(client: object, technician: object, provider: object) -> bool:
+def _is_yellow(client: object, technician: object, provider: object,
+               yellow_technicians: tuple[str, ...] = YELLOW_TECHNICIANS) -> bool:
     client_text = _normalized(client)
     tech_text = _normalized(technician)
     provider_text = _normalized(provider)
     states = ('/mt', '/ mt', '/ms', '/ ms', '- mt', '- ms', '/ro', '/ ro',
               '- ro', '- am', '/am', '/ am')
     yellow = any(item in str(provider or '').casefold() for item in states)
-    yellow = yellow or _contains_any(tech_text, YELLOW_TECHNICIANS)
+    yellow = yellow or _contains_any(tech_text, yellow_technicians)
     yellow = yellow or 'suzano ms' in client_text
     yellow = yellow or _contains_any(provider_text, YELLOW_PROVIDERS)
     if 'ameri rast' in tech_text or 'americana sp' in provider_text:
@@ -168,7 +181,8 @@ def _sort_key(row: list[object]):
 
 
 def clean_logistics(source: str | Path, destination: str | Path,
-                    filter_day: date | None = None) -> CleanupResult:
+                    filter_day: date | None = None,
+                    yellow_technicians: tuple[str, ...] = YELLOW_TECHNICIANS) -> CleanupResult:
     source_path = Path(source)
     destination_path = Path(destination)
     if not source_path.is_file():
@@ -213,7 +227,9 @@ def clean_logistics(source: str | Path, destination: str | Path,
     for row_index, values in enumerate(rows, start=2):
         fill = None
         font_color = '000000'
-        yellow_candidate = _is_yellow(values[1], values[2], values[3])
+        yellow_candidate = _is_yellow(
+            values[1], values[2], values[3], yellow_technicians,
+        )
         if yellow_candidate:
             fill = fills['yellow']
         stage = _normalized(values[5])

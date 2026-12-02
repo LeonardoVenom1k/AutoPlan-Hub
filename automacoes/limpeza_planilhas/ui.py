@@ -9,8 +9,8 @@ from tkinter import filedialog, messagebox, ttk
 from app_info import (APP_AUTHOR, APP_NAME, APP_VERSION, REVIEW_NOTICE,
                       apply_window_icon, center_window, play_notification_sound)
 from automacoes.planilha_mae.theme import COLORS, configure_styles
-from .service import (CleanupPreferences, clean_logistics, load_preferences,
-                      normalized_output_name, save_preferences)
+from .service import (YELLOW_TECHNICIANS, CleanupPreferences, clean_logistics,
+                      load_preferences, normalized_output_name, save_preferences)
 
 
 class CleanupWindow(tk.Tk):
@@ -25,6 +25,7 @@ class CleanupWindow(tk.Tk):
         preferences = load_preferences()
         self.destination_dir = tk.StringVar()
         self.output_name = tk.StringVar(value=preferences.output_name)
+        self.ms_technicians = list(preferences.ms_technicians)
         self.model = tk.StringVar(value='logistica')
         self._build()
         center_window(self, 920, 650)
@@ -71,10 +72,17 @@ class CleanupWindow(tk.Tk):
             row=3, column=1, sticky='ew', padx=10, pady=(12, 0))
         ttk.Label(files, text='O nome será lembrado no próximo uso.',
                   style='Muted.TLabel').grid(row=3, column=2, sticky='w', pady=(12, 0))
+        ttk.Label(files, text='Técnicos MS em amarelo', style='Card.TLabel').grid(
+            row=4, column=0, sticky='w', pady=(12, 0))
+        self.technician_summary = ttk.Label(
+            files, text=self._technician_summary(), style='Muted.TLabel')
+        self.technician_summary.grid(row=4, column=1, sticky='w', padx=10, pady=(12, 0))
+        ttk.Button(files, text='Editar técnicos', command=self._edit_technicians).grid(
+            row=4, column=2, pady=(12, 0))
         ttk.Label(files, text=('O original permanece intacto. O resultado inicia filtrado para a data '
                                'de hoje e oculta clientes SPTrans, sem excluir nenhum registro.'),
                   style='Muted.TLabel', wraplength=760, justify='left').grid(
-            row=4, column=0, columnspan=3, sticky='w', pady=(12, 0))
+            row=5, column=0, columnspan=3, sticky='w', pady=(12, 0))
 
         self.status = ttk.Label(body, text='Selecione a planilha diária de Logística.',
                                 style='Muted.TLabel')
@@ -107,13 +115,69 @@ class CleanupWindow(tk.Tk):
         if path:
             self.destination_dir.set(path)
 
+    def _technician_summary(self):
+        return f'{len(self.ms_technicians)} técnico(s) cadastrado(s). Um nome por linha.'
+
+    def _edit_technicians(self):
+        window = tk.Toplevel(self)
+        window.title('Técnicos MS destacados em amarelo')
+        window.configure(bg=COLORS['background'])
+        window.transient(self)
+        window.grab_set()
+        apply_window_icon(window)
+        frame = ttk.Frame(window, padding=20)
+        frame.pack(fill='both', expand=True)
+        ttk.Label(frame, text='Técnicos MS', style='CardTitle.TLabel').pack(anchor='w')
+        ttk.Label(
+            frame,
+            text=('Digite um técnico por linha, exatamente como costuma aparecer na planilha. '
+                  'Linhas vazias e nomes repetidos serão removidos ao salvar.'),
+            style='Muted.TLabel', wraplength=620, justify='left',
+        ).pack(anchor='w', pady=(5, 10))
+        editor = tk.Text(frame, height=15, width=78, font=('Segoe UI', 10), wrap='none')
+        editor.pack(fill='both', expand=True)
+        editor.insert('1.0', '\n'.join(self.ms_technicians))
+        actions = ttk.Frame(frame)
+        actions.pack(fill='x', pady=(12, 0))
+
+        def restore_defaults():
+            editor.delete('1.0', 'end')
+            editor.insert('1.0', '\n'.join(YELLOW_TECHNICIANS))
+
+        def save_list():
+            unique = []
+            known = set()
+            for line in editor.get('1.0', 'end').splitlines():
+                name = line.strip()
+                key = name.casefold()
+                if name and key not in known:
+                    known.add(key)
+                    unique.append(name)
+            if not unique:
+                messagebox.showerror('Lista vazia', 'Informe pelo menos um técnico MS.', parent=window)
+                return
+            self.ms_technicians = unique
+            self.technician_summary.config(text=self._technician_summary())
+            save_preferences(CleanupPreferences(
+                normalized_output_name(self.output_name.get()), tuple(unique)))
+            window.destroy()
+
+        ttk.Button(actions, text='Restaurar lista padrão', command=restore_defaults).pack(side='left')
+        ttk.Button(actions, text='Cancelar', command=window.destroy).pack(side='right')
+        ttk.Button(actions, text='Salvar lista', style='Primary.TButton',
+                   command=save_list).pack(side='right', padx=(0, 8))
+        center_window(window, 720, 520)
+
     def _run(self):
         try:
             name = normalized_output_name(self.output_name.get())
             destination = Path(self.destination_dir.get()) / name
-            result = clean_logistics(self.source.get(), destination)
+            result = clean_logistics(
+                self.source.get(), destination,
+                yellow_technicians=tuple(self.ms_technicians),
+            )
             self.output_name.set(name)
-            save_preferences(CleanupPreferences(name))
+            save_preferences(CleanupPreferences(name, tuple(self.ms_technicians)))
         except Exception as exc:
             messagebox.showerror('Falha na limpeza', str(exc))
             return
