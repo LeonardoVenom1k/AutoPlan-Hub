@@ -6,7 +6,7 @@ Central local de automações para rotinas operacionais.
 
 **Repositório oficial:** [github.com/LeonardoVenom1k/AutoPlan-Hub](https://github.com/LeonardoVenom1k/AutoPlan-Hub)
 
-**Versão:** 0.10.0
+**Versão:** 0.11.0
 **Desenvolvido por:** Leonardo Aguiar
 
 ## Automações disponíveis
@@ -14,6 +14,16 @@ Central local de automações para rotinas operacionais.
 O rodapé do menu possui um botão `?` que abre a central de ajuda, com acesso ao repositório, à documentação local atualizada e a uma área reservada para futuros vídeos tutoriais. Antes de abrir o Word, o programa verifica a versão publicada, valida sua assinatura e mantém uma cópia em `%LOCALAPPDATA%\AutoPlan Hub\Documentacao`.
 
 Ao abrir uma automação, configuração ou ajuda, o menu é ocultado. Ele reaparece automaticamente quando a janela atual é fechada, mantendo apenas uma tela do AutoPlan Hub visível por vez.
+
+## Ajuda e documentação
+
+- O botão `?` abre a central de ajuda.
+- `Abrir documentação` verifica o manifesto publicado antes de abrir o arquivo.
+- A cópia mais recente é baixada e validada por SHA-256.
+- O Word é armazenado em `%LOCALAPPDATA%\AutoPlan Hub\Documentacao`.
+- Se a internet estiver indisponível, a cópia local existente continua disponível.
+- O documento inclui capa, sumário preenchido, regras operacionais, segurança, referências e histórico de versões.
+- O botão do repositório permanece disponível separadamente para consultar código, README e versões.
 
 ### Ambiente de trabalho
 
@@ -25,6 +35,8 @@ Ao abrir uma automação, configuração ou ajuda, o menu é ocultado. Ele reapa
 - O menu oferece um botão para abrir imediatamente e outro para configurar as escolhas.
 - Pode apenas iniciar o Chrome quando ele já estiver configurado para restaurar as abas anteriores, evitando links duplicados.
 - Não fecha o Chrome nem interfere nas abas que já estiverem abertas.
+- Pode iniciar junto com o Windows e abrir automaticamente todos os itens selecionados.
+- A opção de inicialização automática pode ser ligada ou desligada na tela Configurar.
 
 ### Módulos planejados
 
@@ -104,6 +116,11 @@ Empresa: (empresa obtida da planilha)
 - Logística está disponível nesta versão; Raízen e SPTrans permanecem bloqueadas.
 - Mantém todos os registros e cria um novo arquivo, sem sobrescrever a planilha original.
 - Permite informar o nome da planilha limpa e lembra esse nome no próximo uso para exigir apenas pequenos ajustes.
+- A pasta de saída e o nome do arquivo são campos separados; a extensão `.xlsx` é completada automaticamente.
+- O botão `Editar técnicos` mantém duas listas: técnicos MS e prestadores MS destacados em amarelo, com um nome por linha.
+- As listas já começam com os técnicos e prestadores existentes, removem duplicidades ao salvar e podem ser restauradas ao padrão.
+- O cadastro fica em `%LOCALAPPDATA%\AutoPlan Hub\limpeza_planilhas.json`.
+- A planilha limpa congela a primeira linha e usa cabeçalho azul com texto branco, seguindo o padrão da Planilha Mãe.
 - Reconhece o relatório bruto com cabeçalho na linha 4 e arquivos já estruturados com cabeçalho na linha 1.
 - Reorganiza os dados em 16 colunas e ordena pela Data Início.
 - Aplica as cores operacionais para Cancelada, Concluído, Em Andamento e Aguardando ação gestor.
@@ -135,11 +152,13 @@ Também é possível abrir pelo arquivo `Abrir AutoPlan Hub.bat`.
 ## Executável e atualizações
 
 - O executável pronto para Windows fica na pasta [`executavel`](executavel/).
-- O número da versão faz parte do nome, por exemplo `AutoPlan-Hub-v0.10.0.exe`.
+- O número da versão faz parte do nome, por exemplo `AutoPlan-Hub-v0.11.0.exe`.
 - O botão pequeno no rodapé consulta o `manifest.json` publicado no GitHub.
 - A consulta é feita automaticamente ao abrir o programa e repetida a cada uma hora enquanto ele permanecer aberto.
 - Verde significa que a versão instalada é a mais recente e o botão permanece bloqueado.
 - Vermelho significa que existe uma versão mais recente e o botão permite baixá-la.
+- Quando uma atualização é encontrada, um aviso central oferece `Atualizar agora`, `Lembrar mais tarde` ou `Ficar nesta versão`.
+- `Lembrar mais tarde` volta a avisar em uma verificação futura; `Ficar nesta versão` silencia somente aquela versão publicada.
 - Antes da troca, o arquivo baixado é validado pela assinatura SHA-256.
 - Após a confirmação, o programa fecha, remove o executável antigo, instala o novo e reinicia.
 - Para gerar uma nova distribuição, execute `tools/build_executable.ps1` depois de atualizar `APP_VERSION`.

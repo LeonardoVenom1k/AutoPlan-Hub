@@ -402,6 +402,8 @@ def build():
         'Apresentação do Rank com painel de veículos ordenado, No Show destacado e inconformidades em faixas azuis.',
         'Limpeza de Planilhas Diárias com o modelo Logística ativo e os modelos Raízen e SPTrans bloqueados.',
         'Reorganização em 16 colunas, ordenação por Data Início, cores operacionais e filtro inicial para hoje sem SPTrans.',
+        'Editor persistente de técnicos e prestadores MS destacados em amarelo, com listas padrão, um nome por linha e remoção de duplicidades.',
+        'Cabeçalho da planilha limpa congelado, azul e com texto branco conforme o padrão da Planilha Mãe.',
         'Geração em um novo arquivo para preservar a planilha original e todos os registros do relatório.',
     ])
     add_heading(doc, '1.3 Público e ambiente de uso', 2)
@@ -545,8 +547,9 @@ def build():
     add_heading(doc, '6.1 Modelos disponíveis', 2)
     add_body(doc, 'A tela apresenta as opções Logística, Raízen e SPTrans. Somente Logística está ativa nesta versão. Raízen e SPTrans permanecem visíveis e bloqueadas para indicar as próximas etapas sem permitir um processamento com regras ainda não aprovadas.')
     add_body(doc, 'O usuário informa separadamente a pasta e o nome da planilha limpa. O nome é salvo no perfil do Windows e reaparece no próximo uso, permitindo alterar somente a data ou outro trecho necessário. A extensão .xlsx é acrescentada automaticamente quando estiver ausente.')
+    add_body(doc, 'O botão Editar técnicos abre duas listas simples: Técnicos MS, comparada com a coluna Técnico, e Prestadores MS, comparada com Prestador de Serviço do Técnico. Os nomes já conhecidos são carregados inicialmente, linhas vazias e duplicidades são removidas ao salvar e Restaurar lista padrão recupera os dois cadastros originais. O arquivo de preferências fica em %LOCALAPPDATA%\\AutoPlan Hub\\limpeza_planilhas.json e é aplicado nas próximas limpezas para definir o destaque amarelo.')
     add_heading(doc, '6.2 Limpeza da Logística', 2)
-    add_body(doc, 'O serviço reconhece relatórios brutos com cabeçalho na linha 4 e planilhas já estruturadas com cabeçalho na linha 1. Os dados são reorganizados em 16 colunas: Id contrato, Cliente, Técnico, Prestador de Serviço do Técnico, Tipo visita, Etapa Visita, Status, Observações, Informações, Motivo Cancelamento da Visita, Data Inicio, Data Fim, Data Visita Inicio, Data Visita Fim, Placa e Frota. Todos os registros são mantidos e ordenados por Data Início.')
+    add_body(doc, 'O serviço reconhece relatórios brutos com cabeçalho na linha 4 e planilhas já estruturadas com cabeçalho na linha 1. Os dados são reorganizados em 16 colunas: Id contrato, Cliente, Técnico, Prestador de Serviço do Técnico, Tipo visita, Etapa Visita, Status, Observações, Informações, Motivo Cancelamento da Visita, Data Inicio, Data Fim, Data Visita Inicio, Data Visita Fim, Placa e Frota. Todos os registros são mantidos e ordenados por Data Início. A primeira linha permanece congelada durante a rolagem e recebe fundo azul com texto branco, seguindo o padrão visual da Planilha Mãe.')
     add_heading(doc, '6.3 Cores e filtro inicial', 2)
     add_body(doc, 'As linhas Cancelada ficam vermelhas com texto branco; Concluído fica verde; Em Andamento fica azul; Aguardando ação gestor fica rosa. As regras específicas de estados, técnicos, clientes e prestadores recebem amarelo, exceto quando a etapa operacional determina uma das cores anteriores. A planilha é aberta inicialmente com registros da data atual e sem clientes SPTrans. As linhas ocultas continuam no arquivo e podem ser exibidas pelo filtro.')
     add_heading(doc, '6.4 Segurança da saída', 2)
