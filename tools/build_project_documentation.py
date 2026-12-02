@@ -1,3 +1,5 @@
+import os
+import subprocess
 from pathlib import Path
 from datetime import date
 from docx import Document
@@ -22,6 +24,19 @@ MID_GRAY = 'D9D9D9'
 TEXT = '1F2937'
 MUTED = '64748B'
 WHITE = 'FFFFFF'
+
+
+def refresh_word_fields(path):
+    """Preenche sumário e demais campos no arquivo salvo quando o Word está disponível."""
+    if os.name != 'nt':
+        return False
+    script = ROOT / 'tools' / 'refresh_word_document.ps1'
+    subprocess.run(
+        ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+         str(script), '-DocumentPath', str(Path(path).resolve())],
+        check=True,
+    )
+    return True
 
 
 def set_cell_fill(cell, color):
@@ -164,6 +179,12 @@ def add_numbered(doc, items):
 
 def configure_document(doc):
     doc.settings.odd_and_even_pages_header_footer = False
+    settings = doc.settings.element
+    update_fields = settings.find(qn('w:updateFields'))
+    if update_fields is None:
+        update_fields = OxmlElement('w:updateFields')
+        settings.append(update_fields)
+    update_fields.set(qn('w:val'), 'true')
     section = doc.sections[0]
     section.different_first_page_header_footer = True
     section.page_width = Cm(21)
@@ -234,7 +255,7 @@ def configure_document(doc):
     table.columns[0].width = Cm(12.5)
     table.columns[1].width = Cm(4.1)
     left = table.cell(0, 0).paragraphs[0]
-    left.add_run('Leonardo Aguiar   |   AutoPlan Hub 0.10.0').font.size = Pt(8.5)
+    left.add_run('Leonardo Aguiar   |   AutoPlan Hub 0.11.0').font.size = Pt(8.5)
     left.runs[0].font.color.rgb = RGBColor.from_string(MUTED)
     add_page_number(table.cell(0, 1).paragraphs[0])
     set_table_borders(table, color='FFFFFF', size='0')
@@ -276,10 +297,10 @@ def build():
     doc.add_paragraph()
     cover = doc.add_table(rows=4, cols=2)
     cover_data = [
-        ('Versão do software', '0.10.0'),
-        ('Versão do documento', '7.0'),
+        ('Versão do software', '0.11.0'),
+        ('Versão do documento', '8.0'),
         ('Responsável', 'Leonardo Aguiar'),
-        ('Data de emissão', '1 de dezembro de 2026'),
+        ('Data de emissão', '2 de dezembro de 2026'),
     ]
     for row, values in zip(cover.rows, cover_data):
         row.cells[0].text, row.cells[1].text = values
@@ -327,7 +348,7 @@ def build():
     add_heading(doc, 'Apresentação', 1)
     add_body(doc, 'Este documento registra a finalidade, a arquitetura, as regras de funcionamento, os procedimentos de uso e o histórico de versões do AutoPlan Hub. Ele serve como referência para operação, manutenção, evolução e publicação controlada do projeto em um repositório público.')
     add_body(doc, 'Repositório oficial: https://github.com/LeonardoVenom1k/AutoPlan-Hub')
-    add_body(doc, 'A versão 0.10.0 permite definir e memorizar o nome da planilha limpa. A central de ajuda também passa a verificar, validar e armazenar a documentação atualizada em uma pasta local padrão do Windows antes de abri-la.')
+    add_body(doc, 'A versão 0.11.0 permite iniciar o ambiente de trabalho junto com o Windows e apresenta um aviso central quando existe uma atualização, oferecendo atualizar agora, lembrar mais tarde ou permanecer na versão atual.')
 
     doc.add_page_break()
     p = doc.add_paragraph()
@@ -343,10 +364,11 @@ def build():
     add_heading(doc, '1 Visão geral do produto', 1)
     add_heading(doc, '1.1 Objetivo', 2)
     add_body(doc, 'O AutoPlan Hub centraliza automações operacionais em uma única interface. Cada automação é isolada em seu próprio módulo, o que reduz o impacto de mudanças, facilita testes e permite acrescentar novas funções sem transformar o projeto em um único arquivo difícil de manter.')
-    add_heading(doc, '1.2 Escopo da versão 0.10.0', 2)
+    add_heading(doc, '1.2 Escopo da versão 0.11.0', 2)
     add_bullets(doc, [
         'Menu principal com o Ambiente de Trabalho como primeira opção e as automações de planilhas logo abaixo.',
         'Preferências persistentes para abrir WhatsApp, Outlook e Teams no Desktop ou no Chrome.',
+        'Opção para iniciar com o Windows e abrir automaticamente o ambiente configurado.',
         'Botões separados para abrir imediatamente ou modificar a configuração.',
         'Opção para respeitar a restauração das abas da sessão anterior pelo Chrome.',
         'Botões Abrir e Configurar com as mesmas dimensões e o mesmo padrão visual.',
@@ -358,6 +380,7 @@ def build():
         'Download seguro da documentação para a pasta local do usuário, com verificação SHA-256 e uso da cópia existente quando a internet estiver indisponível.',
         'Validação do endereço, nome e assinatura SHA-256 antes da substituição do executável.',
         'Verificação automática de atualização na abertura e a cada sessenta minutos.',
+        'Aviso central de atualização com as escolhas Atualizar agora, Lembrar mais tarde e Ficar nesta versão.',
         'Módulo planejado Cobrador automático exibido de forma bloqueada.',
         'Abertura opcional de Maxtrack GO, Zendesk, ChatGPT, Downloads e Bloco de Notas.',
         'Identidade visual própria, ícone para Windows e informações de autor e versão.',
@@ -453,11 +476,12 @@ def build():
         'Marcar os demais sites, a pasta Downloads e o Bloco de Notas conforme a rotina.',
         'Usar Salvar preferências para registrar a seleção ou Salvar e abrir agora para registrar e iniciar os itens.',
         'Marcar O Chrome já restaura minhas abas quando o navegador estiver configurado para recuperar a sessão anterior.',
+        'Opcionalmente, marcar Iniciar com o Windows para abrir automaticamente o ambiente salvo após o login.',
     ])
-    add_body(doc, 'No menu principal, Abrir executa diretamente a configuração salva e Configurar abre a tela de escolhas. As preferências são gravadas em uma pasta de configuração do usuário do Windows. O iniciador não encerra o Chrome e não remove abas abertas. Quando a restauração de sessão estiver marcada, o Chrome é iniciado sem receber novamente a lista de links. Quando um aplicativo Desktop não estiver instalado ou registrado no Windows, a tela informa a falha sem impedir a abertura dos demais itens.')
+    add_body(doc, 'No menu principal, Abrir executa diretamente a configuração salva e Configurar abre a tela de escolhas. As preferências são gravadas em uma pasta de configuração do usuário do Windows. Quando Iniciar com o Windows está marcado, o AutoPlan Hub registra a inicialização somente para o usuário atual e abre automaticamente os itens escolhidos após o login; ao desmarcar e salvar, esse registro é removido. O iniciador não encerra o Chrome e não remove abas abertas. Quando a restauração de sessão estiver marcada, o Chrome é iniciado sem receber novamente a lista de links. Quando um aplicativo Desktop não estiver instalado ou registrado no Windows, a tela informa a falha sem impedir a abertura dos demais itens.')
 
     add_heading(doc, '3.5 Executável e atualização', 2)
-    add_body(doc, 'O arquivo distribuído segue o padrão AutoPlan-Hub-vMAJOR.MINOR.PATCH.exe. A consulta ao manifesto ocorre automaticamente um segundo após a abertura e é repetida a cada sessenta minutos enquanto o programa estiver aberto. O botão fica verde e bloqueado quando a versão instalada é a mais recente. Quando existe uma versão superior, fica vermelho e permite iniciar o download após confirmação do usuário. Em caso de indisponibilidade da consulta, permanece bloqueado e uma nova tentativa ocorre no próximo ciclo.')
+    add_body(doc, 'O arquivo distribuído segue o padrão AutoPlan-Hub-vMAJOR.MINOR.PATCH.exe. A consulta ao manifesto ocorre automaticamente um segundo após a abertura e é repetida a cada sessenta minutos enquanto o programa estiver aberto. O botão fica verde e bloqueado quando a versão instalada é a mais recente. Quando existe uma versão superior, fica vermelho e um aviso central oferece Atualizar agora, Lembrar mais tarde ou Ficar nesta versão. Lembrar mais tarde permite novo aviso em uma verificação futura; Ficar nesta versão silencia somente a versão publicada naquele momento, sem bloquear alertas de versões posteriores. Em caso de indisponibilidade da consulta, o botão permanece bloqueado e uma nova tentativa ocorre no próximo ciclo.')
     add_numbered(doc, [
         'Consultar o arquivo executavel/manifest.json no repositório oficial.',
         'Comparar a versão publicada com APP_VERSION usando os três componentes numéricos.',
@@ -610,7 +634,7 @@ def build():
 
     add_heading(doc, '10 Versionamento Git e publicação', 1)
     add_heading(doc, '10.1 Modelo de versão', 2)
-    add_body(doc, 'O projeto usa versionamento semântico no formato MAJOR.MINOR.PATCH. MAJOR indica mudança incompatível, MINOR indica nova funcionalidade compatível e PATCH indica correção compatível. A versão atual é 0.10.0, que adiciona o nome persistente da planilha limpa e a atualização segura da documentação local.')
+    add_body(doc, 'O projeto usa versionamento semântico no formato MAJOR.MINOR.PATCH. MAJOR indica mudança incompatível, MINOR indica nova funcionalidade compatível e PATCH indica correção compatível. A versão atual é 0.11.0, que adiciona inicialização automática do ambiente e escolhas no aviso de atualização.')
     add_heading(doc, '10.2 Convenção de commits', 2)
     commits = [
         ('feat:', 'Nova funcionalidade.'), ('fix:', 'Correção de defeito.'),
@@ -713,6 +737,8 @@ def build():
         ['0.9.1','6.1','01/12/2026','Leonardo Aguiar','Gerador de Planilha Rank passou a comparar obrigatoriamente o relatório final mais recente.'],
         ['0.9.2','6.2','01/12/2026','Leonardo Aguiar','Menu ocultado durante o uso dos módulos e restaurado automaticamente ao fechar a tela atual.'],
         ['0.10.0','7.0','01/12/2026','Leonardo Aguiar','Nome de saída da limpeza persistente e documentação local verificada, atualizada e validada por SHA-256.'],
+        ['0.10.1','7.1','01/12/2026','Leonardo Aguiar','Sumário do Word preenchido na geração e README ampliado com ajuda, documentação local e saída da limpeza.'],
+        ['0.11.0','8.0','02/12/2026','Leonardo Aguiar','Ambiente opcional na inicialização do Windows e aviso central de atualização com três escolhas.'],
     ]:
         row=versions.add_row().cells
         for i,value in enumerate(values): row[i].text=value
@@ -760,6 +786,7 @@ def build():
 
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     doc.save(OUTPUT)
+    refresh_word_fields(OUTPUT)
     print(OUTPUT)
 
 
