@@ -6,16 +6,17 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from app_info import (APP_AUTHOR, APP_NAME, APP_VERSION, REVIEW_NOTICE,
-                      apply_window_icon, center_window, play_notification_sound)
+from app_info import (APP_AUTHOR, APP_NAME, APP_VERSION, AppWindow, REVIEW_NOTICE,
+                      apply_window_icon, center_window, fade_in_window,
+                      play_notification_sound)
 from automacoes.planilha_mae.theme import COLORS, configure_styles
 from .service import (YELLOW_PROVIDERS, YELLOW_TECHNICIANS, CleanupPreferences, clean_logistics,
                       load_preferences, normalized_output_name, save_preferences)
 
 
-class CleanupWindow(tk.Tk):
-    def __init__(self):
-        super().__init__()
+class CleanupWindow(AppWindow):
+    def __init__(self, master=None):
+        super().__init__(master)
         self.title('AutoPlan Hub - Limpeza de planilhas diárias')
         self.minsize(850, 610)
         self.configure(bg=COLORS['background'])
@@ -184,6 +185,7 @@ class CleanupWindow(tk.Tk):
         ttk.Button(actions, text='Salvar lista', style='Primary.TButton',
                    command=save_list).pack(side='right', padx=(0, 8))
         center_window(window, 720, 650)
+        fade_in_window(window)
 
     def _run(self):
         try:

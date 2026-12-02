@@ -7,7 +7,8 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import messagebox, ttk
 
-from app_info import APP_AUTHOR, APP_NAME, APP_VERSION, apply_window_icon, center_window
+from app_info import (APP_AUTHOR, APP_NAME, APP_VERSION, apply_window_icon,
+                      center_window, fade_in_window)
 from automacoes.ambiente_trabalho.service import launch_environment, load_config
 from atualizacao.service import (UpdatePreferences, fetch_release, is_newer,
                                  load_preferences as load_update_preferences,
@@ -180,10 +181,12 @@ class AutoPlanHub(tk.Tk):
         self.update_button.pack(side='right', padx=(0, 10))
         self.available_release = None
         self.child_process = None
+        self.child_window = None
         self._update_check_running = False
         self._update_check_job = None
         self.update_prompt = None
         center_window(self, 920, 700)
+        fade_in_window(self)
         self.after(1000, self.check_for_update)
 
     def check_for_update(self):
@@ -255,6 +258,7 @@ class AutoPlanHub(tk.Tk):
         ttk.Button(actions, text='Ficar nesta versão',
                    command=lambda: self._ignore_release(window, release.version)).pack(side='left')
         center_window(window, 580, 250)
+        fade_in_window(window)
         window.protocol('WM_DELETE_WINDOW', window.destroy)
 
     def _prompt_update_now(self, window):
@@ -307,7 +311,8 @@ class AutoPlanHub(tk.Tk):
                                  'O módulo do Ambiente de Trabalho não foi encontrado.')
             return
         try:
-            self._launch_module('automacoes.ambiente_trabalho.ui', '--ambiente-trabalho')
+            from automacoes.ambiente_trabalho.ui import WorkEnvironmentWindow
+            self._open_child_window(WorkEnvironmentWindow)
         except Exception as exc:
             messagebox.showerror('Não foi possível abrir', f'Falha ao abrir o ambiente de trabalho:\n{exc}')
 
@@ -331,7 +336,8 @@ class AutoPlanHub(tk.Tk):
                                  'O módulo do Consolidador de Planilha Mãe não foi encontrado.')
             return
         try:
-            self._launch_module('automacoes.planilha_mae.ui', '--planilha-mae')
+            from automacoes.planilha_mae.ui import ConsolidatorWindow
+            self._open_child_window(ConsolidatorWindow)
         except Exception as exc:
             messagebox.showerror('Não foi possível abrir', f'Falha ao abrir a automação:\n{exc}')
 
@@ -342,7 +348,8 @@ class AutoPlanHub(tk.Tk):
                                  'O módulo do Gerador de Planilha Rank não foi encontrado.')
             return
         try:
-            self._launch_module('automacoes.planilha_rank.ui', '--planilha-rank')
+            from automacoes.planilha_rank.ui import RankWindow
+            self._open_child_window(RankWindow)
         except Exception as exc:
             messagebox.showerror('Não foi possível abrir', f'Falha ao abrir a automação:\n{exc}')
 
@@ -353,13 +360,15 @@ class AutoPlanHub(tk.Tk):
                                  'O módulo de Limpeza de planilhas diárias não foi encontrado.')
             return
         try:
-            self._launch_module('automacoes.limpeza_planilhas.ui', '--limpeza-planilhas')
+            from automacoes.limpeza_planilhas.ui import CleanupWindow
+            self._open_child_window(CleanupWindow)
         except Exception as exc:
             messagebox.showerror('Não foi possível abrir', f'Falha ao abrir a automação:\n{exc}')
 
     def open_help(self):
         try:
-            self._launch_module('automacoes.ajuda.ui', '--ajuda')
+            from automacoes.ajuda.ui import HelpWindow
+            self._open_child_window(HelpWindow)
         except Exception as exc:
             messagebox.showerror('Não foi possível abrir', f'Falha ao abrir a ajuda:\n{exc}')
 
@@ -371,6 +380,27 @@ class AutoPlanHub(tk.Tk):
         self.child_process = subprocess.Popen(command, cwd=str(APP_DIR))
         self.withdraw()
         self.after(250, self._wait_for_child)
+
+    def _open_child_window(self, window_class):
+        window = window_class(self)
+        self.child_window = window
+        self.withdraw()
+        window.lift()
+        window.focus_force()
+        self.after(120, self._wait_for_child_window)
+
+    def _wait_for_child_window(self):
+        try:
+            exists = self.child_window is not None and self.child_window.winfo_exists()
+        except tk.TclError:
+            exists = False
+        if exists:
+            self.after(120, self._wait_for_child_window)
+            return
+        self.child_window = None
+        self.deiconify()
+        self.lift()
+        self.focus_force()
 
     def _wait_for_child(self):
         if self.child_process is not None and self.child_process.poll() is None:

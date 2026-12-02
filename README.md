@@ -15,6 +15,8 @@ O rodapé do menu possui um botão `?` que abre a central de ajuda, com acesso a
 
 Ao abrir uma automação, configuração ou ajuda, o menu é ocultado. Ele reaparece automaticamente quando a janela atual é fechada, mantendo apenas uma tela do AutoPlan Hub visível por vez.
 
+As telas são carregadas no mesmo processo do menu, reduzindo o tempo de espera e evitando o efeito visual de abrir uma segunda cópia do programa. Todas abrem centralizadas, com aparecimento suave, e a troca só oculta o menu depois que a próxima janela está pronta.
+
 ## Ajuda e documentação
 
 - O botão `?` abre a central de ajuda.
@@ -37,6 +39,7 @@ Ao abrir uma automação, configuração ou ajuda, o menu é ocultado. Ele reapa
 - Não fecha o Chrome nem interfere nas abas que já estiverem abertas.
 - Pode iniciar junto com o Windows e abrir automaticamente todos os itens selecionados.
 - A opção de inicialização automática pode ser ligada ou desligada na tela Configurar.
+- A configuração possui rolagem própria para telas menores e mantém os botões de ação fixos no rodapé.
 
 ### Módulos planejados
 

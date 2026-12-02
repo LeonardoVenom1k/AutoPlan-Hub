@@ -6,7 +6,7 @@ import tkinter as tk
 import webbrowser
 from tkinter import messagebox, ttk
 
-from app_info import APP_AUTHOR, APP_NAME, APP_VERSION, apply_window_icon, center_window
+from app_info import APP_AUTHOR, APP_NAME, APP_VERSION, AppWindow, apply_window_icon, center_window
 from .service import (documentation_directory, ensure_local_documentation,
                       fetch_documentation_release)
 
@@ -14,9 +14,9 @@ from .service import (documentation_directory, ensure_local_documentation,
 REPOSITORY_URL = 'https://github.com/LeonardoVenom1k/AutoPlan-Hub'
 
 
-class HelpWindow(tk.Tk):
-    def __init__(self):
-        super().__init__()
+class HelpWindow(AppWindow):
+    def __init__(self, master=None):
+        super().__init__(master)
         self.title(f'{APP_NAME} - Ajuda')
         self.minsize(720, 560)
         self.configure(bg='#EEF3F8')

@@ -18,6 +18,7 @@ from collections import Counter
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill, Border, Side, Alignment
 from openpyxl.utils import get_column_letter
+from app_info import center_window, fade_in_window
 
 MONTHS_PT = {1:'Janeiro',2:'Fevereiro',3:'Março',4:'Abril',5:'Maio',6:'Junho',7:'Julho',8:'Agosto',9:'Setembro',10:'Outubro',11:'Novembro',12:'Dezembro'}
 ID_NAMES = {'id cont','id contrato','id_cont','id'}
@@ -1012,7 +1013,8 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title('AutoPlan Hub - Consolidador de Planilha Mãe')
-        self.geometry('900x700')
+        center_window(self, 900, 700)
+        fade_in_window(self)
         self.minsize(820, 620)
         self.configure(bg='#F3F6FA')
         style = ttk.Style(self)

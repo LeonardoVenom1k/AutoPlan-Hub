@@ -2,7 +2,7 @@
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from app_info import APP_NAME, apply_window_icon, center_window
+from app_info import APP_NAME, AppWindow, apply_window_icon, center_window
 from automacoes.ambiente_trabalho.service import (
     WorkEnvironmentConfig,
     launch_environment,
@@ -12,17 +12,17 @@ from automacoes.ambiente_trabalho.service import (
 )
 
 
-class WorkEnvironmentWindow(tk.Tk):
-    def __init__(self):
-        super().__init__()
+class WorkEnvironmentWindow(AppWindow):
+    def __init__(self, master=None):
+        super().__init__(master)
         self.title(f'{APP_NAME} - Ambiente de trabalho')
         self.configure(bg='#EEF3F8')
-        self.resizable(False, False)
+        self.minsize(700, 590)
         apply_window_icon(self)
         self.config_data = load_config()
         self.vars = {}
         self._build()
-        center_window(self, 760, 760)
+        center_window(self, 800, 700)
 
     def _build(self):
         style = ttk.Style(self)
@@ -32,16 +32,35 @@ class WorkEnvironmentWindow(tk.Tk):
             pass
         style.configure('Primary.TButton', font=('Segoe UI', 10, 'bold'), padding=(14, 10))
         style.configure('Secondary.TButton', font=('Segoe UI', 10), padding=(12, 9))
+        style.configure('White.TCheckbutton', background='white', font=('Segoe UI', 10))
+        style.map('White.TCheckbutton', background=[('active', 'white')])
+
+        self.columnconfigure(0, weight=1)
+        self.rowconfigure(1, weight=1)
 
         header = tk.Frame(self, bg='#17365D', padx=28, pady=20)
-        header.pack(fill='x')
+        header.grid(row=0, column=0, sticky='ew')
         tk.Label(header, text='Abrir ambiente de trabalho', bg='#17365D', fg='white',
                  font=('Segoe UI', 21, 'bold')).pack(anchor='w')
         tk.Label(header, text='Escolha o que será aberto e salve para as próximas vezes.',
                  bg='#17365D', fg='#D9EAF7', font=('Segoe UI', 10)).pack(anchor='w', pady=(3, 0))
 
-        body = tk.Frame(self, bg='#EEF3F8', padx=28, pady=20)
-        body.pack(fill='both', expand=True)
+        content = tk.Frame(self, bg='#EEF3F8')
+        content.grid(row=1, column=0, sticky='nsew')
+        content.columnconfigure(0, weight=1)
+        content.rowconfigure(0, weight=1)
+        canvas = tk.Canvas(content, bg='#EEF3F8', highlightthickness=0)
+        scrollbar = ttk.Scrollbar(content, orient='vertical', command=canvas.yview)
+        canvas.configure(yscrollcommand=scrollbar.set)
+        canvas.grid(row=0, column=0, sticky='nsew')
+        scrollbar.grid(row=0, column=1, sticky='ns')
+        body = tk.Frame(canvas, bg='#EEF3F8', padx=28, pady=20)
+        body_window = canvas.create_window((0, 0), window=body, anchor='nw')
+        body.bind('<Configure>', lambda _event: canvas.configure(scrollregion=canvas.bbox('all')))
+        canvas.bind('<Configure>', lambda event: canvas.itemconfigure(body_window, width=event.width))
+        canvas.bind('<Enter>', lambda _event: canvas.bind_all(
+            '<MouseWheel>', lambda event: canvas.yview_scroll(int(-event.delta / 120), 'units')))
+        canvas.bind('<Leave>', lambda _event: canvas.unbind_all('<MouseWheel>'))
 
         card = tk.Frame(body, bg='white', highlightbackground='#C9D5E3',
                         highlightthickness=1, padx=22, pady=18)
@@ -56,7 +75,8 @@ class WorkEnvironmentWindow(tk.Tk):
             mode = tk.StringVar(value='Desktop' if getattr(self.config_data, f'{key}_mode') == 'desktop' else 'Web no Chrome')
             self.vars[f'{key}_enabled'] = enabled
             self.vars[f'{key}_mode'] = mode
-            ttk.Checkbutton(card, variable=enabled).grid(row=row, column=0, padx=(2, 12), pady=6)
+            ttk.Checkbutton(card, variable=enabled, style='White.TCheckbutton').grid(
+                row=row, column=0, padx=(2, 12), pady=6)
             tk.Label(card, text=label, bg='white', fg='#1F2937', font=('Segoe UI', 10)).grid(row=row, column=1, sticky='w', pady=6)
             ttk.Combobox(card, textvariable=mode, state='readonly', width=19,
                          values=('Web no Chrome', 'Desktop')).grid(row=row, column=2, sticky='w', padx=(25, 0), pady=6)
@@ -77,7 +97,7 @@ class WorkEnvironmentWindow(tk.Tk):
         for index, (key, label) in enumerate(labels):
             var = tk.BooleanVar(value=getattr(self.config_data, f'{key}_enabled'))
             self.vars[f'{key}_enabled'] = var
-            ttk.Checkbutton(grid, text=label, variable=var).grid(
+            ttk.Checkbutton(grid, text=label, variable=var, style='White.TCheckbutton').grid(
                 row=index // 2, column=index % 2, sticky='w', padx=(0, 55), pady=7)
 
         browser = tk.Frame(body, bg='white', highlightbackground='#C9D5E3',
@@ -89,6 +109,7 @@ class WorkEnvironmentWindow(tk.Tk):
             browser,
             text='O Chrome já restaura minhas abas da sessão anterior',
             variable=chrome_restores,
+            style='White.TCheckbutton',
         ).pack(anchor='w')
         tk.Label(
             browser,
@@ -101,6 +122,7 @@ class WorkEnvironmentWindow(tk.Tk):
             browser,
             text='Iniciar com o Windows e abrir automaticamente este ambiente',
             variable=start_with_windows,
+            style='White.TCheckbutton',
         ).pack(anchor='w', pady=(12, 0))
         tk.Label(
             browser,
@@ -114,7 +136,7 @@ class WorkEnvironmentWindow(tk.Tk):
         note.pack(anchor='w', pady=(14, 0))
 
         actions = tk.Frame(self, bg='#E3EAF2', padx=22, pady=12)
-        actions.pack(fill='x', side='bottom')
+        actions.grid(row=2, column=0, sticky='ew')
         ttk.Button(actions, text='Voltar ao menu', style='Secondary.TButton', command=self.destroy).pack(side='left')
         ttk.Button(actions, text='Salvar preferências', style='Secondary.TButton', command=self._save).pack(side='right')
         ttk.Button(actions, text='Salvar e abrir agora', style='Primary.TButton', command=self._save_and_launch).pack(side='right', padx=(0, 10))

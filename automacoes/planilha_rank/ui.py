@@ -7,16 +7,16 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from app_info import (APP_AUTHOR, APP_NAME, APP_VERSION, REVIEW_NOTICE,
+from app_info import (APP_AUTHOR, APP_NAME, APP_VERSION, AppWindow, REVIEW_NOTICE,
                       apply_window_icon, center_window, play_notification_sound)
 from automacoes.planilha_mae.theme import COLORS, configure_styles
 from . import engine
 from .service import RankJobConfig, planned_output, process, validate
 
 
-class RankWindow(tk.Tk):
-    def __init__(self):
-        super().__init__()
+class RankWindow(AppWindow):
+    def __init__(self, master=None):
+        super().__init__(master)
         self.title('AutoPlan Hub - Gerador de Planilha Rank')
         self.minsize(900, 650)
         self.configure(bg=COLORS['background'])

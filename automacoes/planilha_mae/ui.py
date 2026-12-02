@@ -7,16 +7,16 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from app_info import (APP_AUTHOR, APP_NAME, APP_VERSION, REVIEW_NOTICE,
+from app_info import (APP_AUTHOR, APP_NAME, APP_VERSION, AppWindow, REVIEW_NOTICE,
                       apply_window_icon, center_window, play_notification_sound)
 from . import engine
 from .service import JobConfig, planned_output, process
 from .theme import COLORS, configure_styles
 
 
-class ConsolidatorWindow(tk.Tk):
-    def __init__(self):
-        super().__init__()
+class ConsolidatorWindow(AppWindow):
+    def __init__(self, master=None):
+        super().__init__(master)
         self.title('AutoPlan Hub - Consolidador de Planilha Mãe')
         self.minsize(900, 700)
         self.configure(bg=COLORS['background'])
