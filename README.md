@@ -6,7 +6,7 @@ Central local de automações para rotinas operacionais.
 
 **Repositório oficial:** [github.com/LeonardoVenom1k/AutoPlan-Hub](https://github.com/LeonardoVenom1k/AutoPlan-Hub)
 
-**Versão:** 0.11.0
+**Versão:** 0.11.1
 **Desenvolvido por:** Leonardo Aguiar
 
 ## Automações disponíveis
@@ -124,6 +124,8 @@ Empresa: (empresa obtida da planilha)
 - As listas já começam com os técnicos e prestadores existentes, removem duplicidades ao salvar e podem ser restauradas ao padrão.
 - O cadastro fica em `%LOCALAPPDATA%\AutoPlan Hub\limpeza_planilhas.json`.
 - A planilha limpa congela a primeira linha e usa cabeçalho azul com texto branco, seguindo o padrão da Planilha Mãe.
+- Mantém todos os registros; o filtro inicial mostra somente o dia atual e exclui SPTrans da visualização, sem ocultar linhas permanentemente.
+- As regras fixas de amarelo do macro permanecem ativas e os nomes cadastrados pelo usuário são acrescentados a elas.
 - Reconhece o relatório bruto com cabeçalho na linha 4 e arquivos já estruturados com cabeçalho na linha 1.
 - Reorganiza os dados em 16 colunas e ordena pela Data Início.
 - Aplica as cores operacionais para Cancelada, Concluído, Em Andamento e Aguardando ação gestor.

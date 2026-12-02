@@ -96,8 +96,8 @@ def load_preferences(path: Path | None = None) -> CleanupPreferences:
         providers = tuple(str(item).strip() for item in providers if str(item).strip())
         return CleanupPreferences(
             value or CleanupPreferences().output_name,
-            technicians or YELLOW_TECHNICIANS,
-            providers or YELLOW_PROVIDERS,
+            _combined_rules(YELLOW_TECHNICIANS, technicians),
+            _combined_rules(YELLOW_PROVIDERS, providers),
         )
     except (OSError, ValueError, TypeError):
         return CleanupPreferences()
@@ -111,8 +111,10 @@ def save_preferences(preferences: CleanupPreferences,
     temporary.write_text(
         json.dumps({
             'output_name': preferences.output_name,
-            'ms_technicians': list(preferences.ms_technicians),
-            'ms_providers': list(preferences.ms_providers),
+            'ms_technicians': list(_combined_rules(
+                YELLOW_TECHNICIANS, preferences.ms_technicians)),
+            'ms_providers': list(_combined_rules(
+                YELLOW_PROVIDERS, preferences.ms_providers)),
         }, ensure_ascii=False, indent=2),
         encoding='utf-8',
     )
@@ -162,12 +164,26 @@ def _contains_any(text: str, values: tuple[str, ...]) -> bool:
     return any(_normalized(value) in text for value in values)
 
 
+def _combined_rules(defaults: tuple[str, ...], custom: tuple[str, ...]) -> tuple[str, ...]:
+    """Mantém as regras aprovadas do macro e acrescenta os nomes cadastrados."""
+    combined = []
+    seen = set()
+    for value in (*defaults, *custom):
+        key = _normalized(value)
+        if key and key not in seen:
+            seen.add(key)
+            combined.append(value)
+    return tuple(combined)
+
+
 def _is_yellow(client: object, technician: object, provider: object,
                yellow_technicians: tuple[str, ...] = YELLOW_TECHNICIANS,
                yellow_providers: tuple[str, ...] = YELLOW_PROVIDERS) -> bool:
     client_text = _normalized(client)
     tech_text = _normalized(technician)
     provider_text = _normalized(provider)
+    yellow_technicians = _combined_rules(YELLOW_TECHNICIANS, yellow_technicians)
+    yellow_providers = _combined_rules(YELLOW_PROVIDERS, yellow_providers)
     states = ('/mt', '/ mt', '/ms', '/ ms', '- mt', '- ms', '/ro', '/ ro',
               '- ro', '- am', '/am', '/ am')
     yellow = any(item in str(provider or '').casefold() for item in states)
@@ -295,11 +311,10 @@ def clean_logistics(source: str | Path, destination: str | Path,
         ]),
     ))
     visible = 0
-    for row_index, values in enumerate(rows, start=2):
+    for values in rows:
         start = values[10]
         start_day = start.date() if isinstance(start, datetime) else start
         show = start_day == selected_day and 'sptrans' not in _normalized(values[1])
-        sheet.row_dimensions[row_index].hidden = not show
         visible += int(show)
 
     sheet.sheet_view.showGridLines = True
