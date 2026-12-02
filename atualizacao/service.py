@@ -34,6 +34,37 @@ class ReleaseInfo:
     sha256: str
 
 
+@dataclass
+class UpdatePreferences:
+    ignored_version: str = ''
+
+
+def preferences_path() -> Path:
+    base = Path(os.environ.get('APPDATA') or Path.home())
+    return base / 'AutoPlan Hub' / 'atualizacao.json'
+
+
+def load_preferences(path: Path | None = None) -> UpdatePreferences:
+    target = path or preferences_path()
+    if not target.is_file():
+        return UpdatePreferences()
+    try:
+        payload = json.loads(target.read_text(encoding='utf-8'))
+        return UpdatePreferences(str(payload.get('ignored_version') or ''))
+    except (OSError, ValueError, TypeError):
+        return UpdatePreferences()
+
+
+def save_preferences(preferences: UpdatePreferences, path: Path | None = None) -> Path:
+    target = path or preferences_path()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_suffix('.tmp')
+    temporary.write_text(json.dumps({'ignored_version': preferences.ignored_version}, indent=2),
+                         encoding='utf-8')
+    temporary.replace(target)
+    return target
+
+
 def version_tuple(version: str) -> tuple[int, int, int]:
     match = re.fullmatch(r'(\d+)\.(\d+)\.(\d+)', version.strip())
     if not match:

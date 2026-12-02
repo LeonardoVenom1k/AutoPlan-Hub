@@ -9,7 +9,10 @@ from tkinter import messagebox, ttk
 
 from app_info import APP_AUTHOR, APP_NAME, APP_VERSION, apply_window_icon, center_window
 from automacoes.ambiente_trabalho.service import launch_environment, load_config
-from atualizacao.service import fetch_release, is_newer, prepare_update
+from atualizacao.service import (UpdatePreferences, fetch_release, is_newer,
+                                 load_preferences as load_update_preferences,
+                                 prepare_update,
+                                 save_preferences as save_update_preferences)
 
 APP_DIR = Path(__file__).resolve().parent
 
@@ -179,6 +182,7 @@ class AutoPlanHub(tk.Tk):
         self.child_process = None
         self._update_check_running = False
         self._update_check_job = None
+        self.update_prompt = None
         center_window(self, 920, 700)
         self.after(1000, self.check_for_update)
 
@@ -215,17 +219,58 @@ class AutoPlanHub(tk.Tk):
             self.update_button.configure(
                 text=f'Baixar v{release.version}', state='normal', bg='#C62828', fg='white',
                 activebackground='#A61B1B', cursor='hand2', command=self.download_update)
+            if load_update_preferences().ignored_version != release.version:
+                self._show_update_prompt(release)
             return
         self.available_release = None
         self.update_button.configure(
             text=f'Versão {APP_VERSION} atual', state='disabled', bg='#2E7D32', fg='white',
             disabledforeground='white', cursor='arrow', command=lambda: None)
 
-    def download_update(self):
+    def _show_update_prompt(self, release):
+        if self.update_prompt is not None and self.update_prompt.winfo_exists():
+            return
+        window = tk.Toplevel(self)
+        self.update_prompt = window
+        window.title('Atualização disponível')
+        window.configure(bg='#EEF3F8')
+        window.resizable(False, False)
+        window.transient(self)
+        window.grab_set()
+        apply_window_icon(window)
+        card = tk.Frame(window, bg='white', padx=28, pady=24,
+                        highlightbackground='#C9D5E3', highlightthickness=1)
+        card.pack(fill='both', expand=True, padx=18, pady=18)
+        tk.Label(card, text='Nova versão disponível', bg='white', fg='#17365D',
+                 font=('Segoe UI', 17, 'bold')).pack(anchor='w')
+        tk.Label(card, text=f'O AutoPlan Hub {release.version} já está disponível.\nO que deseja fazer?',
+                 bg='white', fg='#334155', font=('Segoe UI', 10), justify='left').pack(
+                     anchor='w', pady=(8, 18))
+        actions = tk.Frame(card, bg='white')
+        actions.pack(fill='x')
+        ttk.Button(actions, text='Atualizar agora', style='Primary.TButton',
+                   command=lambda: self._prompt_update_now(window)).pack(side='left')
+        ttk.Button(actions, text='Lembrar mais tarde',
+                   command=window.destroy).pack(side='left', padx=8)
+        ttk.Button(actions, text='Ficar nesta versão',
+                   command=lambda: self._ignore_release(window, release.version)).pack(side='left')
+        center_window(window, 580, 250)
+        window.protocol('WM_DELETE_WINDOW', window.destroy)
+
+    def _prompt_update_now(self, window):
+        window.destroy()
+        self.download_update(confirm=False)
+
+    def _ignore_release(self, window, version):
+        save_update_preferences(UpdatePreferences(ignored_version=version))
+        window.destroy()
+
+    def download_update(self, confirm=True):
+
         release = self.available_release
         if release is None:
             return
-        if not messagebox.askyesno(
+        if confirm and not messagebox.askyesno(
             'Atualizar AutoPlan Hub',
             f'Baixar e instalar o AutoPlan Hub {release.version}?\n\n'
             'O programa será fechado, o executável antigo será removido e a nova versão será aberta.',
@@ -339,7 +384,9 @@ class AutoPlanHub(tk.Tk):
 
 def run():
     argument = sys.argv[1] if len(sys.argv) > 1 else ''
-    if argument == '--ambiente-trabalho':
+    if argument == '--auto-ambiente':
+        launch_environment(load_config())
+    elif argument == '--ambiente-trabalho':
         from automacoes.ambiente_trabalho.ui import WorkEnvironmentWindow
         WorkEnvironmentWindow().mainloop()
     elif argument == '--planilha-mae':
