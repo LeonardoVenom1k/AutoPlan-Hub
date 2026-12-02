@@ -50,7 +50,8 @@ def test_logistics_cleanup_reorders_formats_and_preserves_all_rows(tmp_path):
     assert sheet.freeze_panes == 'A2'
     assert sheet['A1'].fill.fgColor.rgb == '004472C4'
     assert sheet['A1'].font.color.rgb == '00FFFFFF'
-    assert all(not sheet.row_dimensions[row].hidden for row in range(2, 5))
+    assert sheet.sheet_properties.filterMode is True
+    assert sheet.row_dimensions[3].hidden is True
     assert sheet['A2'].fill.fgColor.rgb == '0092D050'
     assert sheet['A3'].fill.fgColor.rgb == '00FF0000'
     assert sheet['A3'].font.color.rgb == '00FFFFFF'
@@ -123,7 +124,7 @@ def test_cleanup_keeps_macro_yellow_rules_with_custom_lists(tmp_path):
     assert output['A4'].fill.fgColor.rgb == '00FFFF00'
 
 
-def test_filter_does_not_permanently_hide_rows(tmp_path):
+def test_filter_is_saved_as_active_and_hides_sptrans(tmp_path):
     source = tmp_path / 'origem.xlsx'
     destination = tmp_path / 'limpa.xlsx'
     _source(source)
@@ -133,4 +134,7 @@ def test_filter_does_not_permanently_hide_rows(tmp_path):
 
     assert sheet.auto_filter.ref == 'A1:P4'
     assert len(sheet.auto_filter.filterColumn) == 2
-    assert all(not sheet.row_dimensions[row].hidden for row in range(2, 5))
+    assert sheet.sheet_properties.filterMode is True
+    assert sheet.row_dimensions[3].hidden is True
+    assert sheet.row_dimensions[2].hidden is False
+    assert sheet.row_dimensions[4].hidden is False

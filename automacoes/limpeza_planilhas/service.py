@@ -311,11 +311,16 @@ def clean_logistics(source: str | Path, destination: str | Path,
         ]),
     ))
     visible = 0
-    for values in rows:
+    for row_index, values in enumerate(rows, start=2):
         start = values[10]
         start_day = start.date() if isinstance(start, datetime) else start
         show = start_day == selected_day and 'sptrans' not in _normalized(values[1])
+        # O XLSX guarda o resultado atual do AutoFiltro por meio das linhas
+        # ocultas. filterMode informa ao Excel que elas pertencem ao filtro,
+        # permitindo que sejam recalculadas quando o usuário mudar a seleção.
+        sheet.row_dimensions[row_index].hidden = not show
         visible += int(show)
+    sheet.sheet_properties.filterMode = True
 
     sheet.sheet_view.showGridLines = True
     sheet.freeze_panes = 'A2'
