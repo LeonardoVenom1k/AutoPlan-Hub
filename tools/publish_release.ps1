@@ -55,11 +55,13 @@ catch {
     }
 }
 
+$notes = [string](Get-Content -LiteralPath $NotesPath -Raw -Encoding UTF8)
+
 $payload = @{
     tag_name = $Tag
     target_commitish = $Target
     name = $Title
-    body = Get-Content -LiteralPath $NotesPath -Raw -Encoding UTF8
+    body = $notes
     draft = $false
     prerelease = $false
     make_latest = 'true'
