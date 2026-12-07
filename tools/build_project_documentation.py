@@ -255,7 +255,7 @@ def configure_document(doc):
     table.columns[0].width = Cm(12.5)
     table.columns[1].width = Cm(4.1)
     left = table.cell(0, 0).paragraphs[0]
-    left.add_run('Leonardo Aguiar   |   AutoPlan Hub 0.12.0').font.size = Pt(8.5)
+    left.add_run('Leonardo Aguiar   |   AutoPlan Hub 0.12.1').font.size = Pt(8.5)
     left.runs[0].font.color.rgb = RGBColor.from_string(MUTED)
     add_page_number(table.cell(0, 1).paragraphs[0])
     set_table_borders(table, color='FFFFFF', size='0')
@@ -297,10 +297,10 @@ def build():
     doc.add_paragraph()
     cover = doc.add_table(rows=4, cols=2)
     cover_data = [
-        ('Versão do software', '0.12.0'),
-        ('Versão do documento', '8.0'),
+        ('Versão do software', '0.12.1'),
+        ('Versão do documento', '9.1'),
         ('Responsável', 'Leonardo Aguiar'),
-        ('Data de emissão', '2 de dezembro de 2026'),
+        ('Data de emissão', '7 de dezembro de 2026'),
     ]
     for row, values in zip(cover.rows, cover_data):
         row.cells[0].text, row.cells[1].text = values
@@ -348,7 +348,7 @@ def build():
     add_heading(doc, 'Apresentação', 1)
     add_body(doc, 'Este documento registra a finalidade, a arquitetura, as regras de funcionamento, os procedimentos de uso e o histórico de versões do AutoPlan Hub. Ele serve como referência para operação, manutenção, evolução e publicação controlada do projeto em um repositório público.')
     add_body(doc, 'Repositório oficial: https://github.com/LeonardoVenom1k/AutoPlan-Hub')
-    add_body(doc, 'A versão 0.12.0 aprimora a abertura com splash, centralização por monitor e bandeja do Windows. Também permite importar e baixar os cadastros de técnicos MS e de vínculos de supervisão, mantidos no perfil local do usuário.')
+    add_body(doc, 'A versão 0.12.1 separa a inicialização do AutoPlan Hub com o Windows da abertura automática do ambiente de trabalho. A segunda opção só fica disponível quando a primeira está ativa. Os avisos rotineiros usam cards próprios do aplicativo.')
 
     doc.add_page_break()
     p = doc.add_paragraph()
@@ -364,11 +364,11 @@ def build():
     add_heading(doc, '1 Visão geral do produto', 1)
     add_heading(doc, '1.1 Objetivo', 2)
     add_body(doc, 'O AutoPlan Hub centraliza automações operacionais em uma única interface. Cada automação é isolada em seu próprio módulo, o que reduz o impacto de mudanças, facilita testes e permite acrescentar novas funções sem transformar o projeto em um único arquivo difícil de manter.')
-    add_heading(doc, '1.2 Escopo da versão 0.12.0', 2)
+    add_heading(doc, '1.2 Escopo da versão 0.12.1', 2)
     add_bullets(doc, [
         'Menu principal com o Ambiente de Trabalho como primeira opção e as automações de planilhas logo abaixo.',
         'Preferências persistentes para abrir WhatsApp, Outlook e Teams no Desktop ou no Chrome.',
-        'Opção para iniciar com o Windows e abrir automaticamente o ambiente configurado.',
+        'Opções separadas para iniciar com o Windows e abrir automaticamente o ambiente configurado.',
         'Botões separados para abrir imediatamente ou modificar a configuração.',
         'Opção para respeitar a restauração das abas da sessão anterior pelo Chrome.',
         'Botões Abrir e Configurar com as mesmas dimensões e o mesmo padrão visual.',
@@ -480,9 +480,9 @@ def build():
         'Marcar os demais sites, a pasta Downloads e o Bloco de Notas conforme a rotina.',
         'Usar Salvar preferências para registrar a seleção ou Salvar e abrir agora para registrar e iniciar os itens.',
         'Marcar O Chrome já restaura minhas abas quando o navegador estiver configurado para recuperar a sessão anterior.',
-        'Opcionalmente, marcar Iniciar com o Windows para abrir automaticamente o ambiente salvo após o login.',
+        'Opcionalmente, marcar Iniciar o AutoPlan Hub com o Windows e decidir separadamente se o ambiente salvo também será aberto após o login.',
     ])
-    add_body(doc, 'No menu principal, Abrir executa diretamente a configuração salva e Configurar abre a tela de escolhas. A tela de configuração possui rolagem para se adaptar a resoluções menores e mantém Voltar ao menu, Salvar e abrir agora e Salvar preferências fixos no rodapé. As preferências são gravadas em uma pasta de configuração do usuário do Windows. Quando Iniciar com o Windows está marcado, o AutoPlan Hub registra a inicialização somente para o usuário atual e abre automaticamente os itens escolhidos após o login; ao desmarcar e salvar, esse registro é removido. O iniciador não encerra o Chrome e não remove abas abertas. Quando a restauração de sessão estiver marcada, o Chrome é iniciado sem receber novamente a lista de links. Quando um aplicativo Desktop não estiver instalado ou registrado no Windows, a tela informa a falha sem impedir a abertura dos demais itens.')
+    add_body(doc, 'No menu principal, Abrir executa diretamente a configuração salva e Configurar abre a tela de escolhas. A tela de configuração possui rolagem para se adaptar a resoluções menores e mantém Voltar ao menu, Salvar e abrir agora e Salvar preferências fixos no rodapé. As preferências são gravadas em uma pasta de configuração do usuário do Windows. Iniciar o AutoPlan Hub com o Windows registra a inicialização somente para o usuário atual e mantém o aplicativo na bandeja depois do login. A opção Abrir automaticamente o ambiente só fica habilitada quando a inicialização está ativa; se marcada, também abre os itens escolhidos. Ao desmarcar a inicialização e salvar, o registro é removido. O iniciador não encerra o Chrome e não remove abas abertas. Quando a restauração de sessão estiver marcada, o Chrome é iniciado sem receber novamente a lista de links. Quando um aplicativo Desktop não estiver instalado ou registrado no Windows, um card informa a falha sem impedir a abertura dos demais itens.')
 
     add_heading(doc, '3.5 Executável e atualização', 2)
     add_body(doc, 'O arquivo distribuído segue o padrão AutoPlan-Hub-vMAJOR.MINOR.PATCH.exe. A consulta ao manifesto ocorre automaticamente um segundo após a abertura e é repetida a cada sessenta minutos enquanto o programa estiver aberto. O botão fica verde e bloqueado quando a versão instalada é a mais recente. Quando existe uma versão superior, fica vermelho e um aviso central oferece Atualizar agora, Lembrar mais tarde ou Ficar nesta versão. Lembrar mais tarde permite novo aviso em uma verificação futura; Ficar nesta versão silencia somente a versão publicada naquele momento, sem bloquear alertas de versões posteriores. Em caso de indisponibilidade da consulta, o botão permanece bloqueado e uma nova tentativa ocorre no próximo ciclo.')
@@ -640,7 +640,7 @@ def build():
 
     add_heading(doc, '10 Versionamento Git e publicação', 1)
     add_heading(doc, '10.1 Modelo de versão', 2)
-    add_body(doc, 'O projeto usa versionamento semântico no formato MAJOR.MINOR.PATCH. MAJOR indica mudança incompatível, MINOR indica nova funcionalidade compatível e PATCH indica correção compatível. A versão atual é 0.12.0, que aprimora a experiência do aplicativo e torna portáteis os cadastros operacionais.')
+    add_body(doc, 'O projeto usa versionamento semântico no formato MAJOR.MINOR.PATCH. MAJOR indica mudança incompatível, MINOR indica nova funcionalidade compatível e PATCH indica correção compatível. A versão atual é 0.12.1, que separa as opções de inicialização e abertura automática do ambiente.')
     add_heading(doc, '10.2 Convenção de commits', 2)
     commits = [
         ('feat:', 'Nova funcionalidade.'), ('fix:', 'Correção de defeito.'),
@@ -742,6 +742,7 @@ def build():
         ['0.11.1','8.1','02/12/2026','Leonardo Aguiar','Limpeza de Logística preserva todos os registros e mantém as regras fixas de amarelo do macro.'],
         ['0.11.2','8.2','02/12/2026','Leonardo Aguiar','Filtro inicial da Logística salvo como ativo, ocultando SPTrans sem remover seus registros.'],
         ['0.12.0','9.0','07/12/2026','Leonardo Aguiar','Splash, bandeja do Windows, centralização por monitor, cards próprios, novo som e cadastros portáteis de técnicos e supervisão.'],
+        ['0.12.1','9.1','07/12/2026','Leonardo Aguiar','Inicialização com o Windows separada da abertura automática do ambiente e remoção dos avisos padrão na configuração.'],
     ]:
         row=versions.add_row().cells
         for i,value in enumerate(values): row[i].text=value

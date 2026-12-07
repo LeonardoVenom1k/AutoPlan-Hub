@@ -4,9 +4,17 @@
 
 Central local de automações para rotinas operacionais no Windows.
 
-- **Versão:** 0.12.0
+- **Versão:** 0.12.1
 - **Desenvolvido por:** Leonardo Aguiar
 - **Repositório:** [github.com/LeonardoVenom1k/AutoPlan-Hub](https://github.com/LeonardoVenom1k/AutoPlan-Hub)
+
+[![Baixar versão mais recente](https://img.shields.io/badge/Baixar-versão%20mais%20recente-0A66C2?style=for-the-badge&logo=github)](https://github.com/LeonardoVenom1k/AutoPlan-Hub/releases/latest)
+
+## Download
+
+Baixe o instalador portátil na página de [Releases do AutoPlan Hub](https://github.com/LeonardoVenom1k/AutoPlan-Hub/releases). Em cada versão publicada, consulte as alterações e baixe o arquivo `AutoPlan-Hub-vX.Y.Z.exe` na seção **Assets**.
+
+> O Windows pode exibir um aviso do SmartScreen porque o executável ainda não possui assinatura digital comercial. Confirme que o arquivo veio deste repositório antes de executá-lo.
 
 ## Funcionalidades
 
@@ -14,7 +22,8 @@ Central local de automações para rotinas operacionais no Windows.
 
 - Abre WhatsApp, Outlook e Teams no aplicativo Desktop ou no Chrome.
 - Abre Maxtrack GO, Zendesk, ChatGPT, Downloads e Bloco de Notas conforme a configuração salva.
-- Pode iniciar com o Windows, abrir as ferramentas selecionadas e permanecer na bandeja.
+- Pode iniciar com o Windows e permanecer na bandeja.
+- A abertura automática das ferramentas é uma escolha separada e só fica disponível quando a inicialização com o Windows está ativa.
 - O executável usado na inicialização é mantido em `%LOCALAPPDATA%\Programs\AutoPlan Hub`.
 - O menu pode ser fechado ou minimizado para a bandeja e restaurado pelo ícone do AutoPlan Hub.
 
@@ -60,7 +69,7 @@ Central local de automações para rotinas operacionais no Windows.
 - O programa verifica novas versões ao abrir e a cada hora.
 - Verde indica versão atual; vermelho permite baixar uma versão mais recente.
 - O download é validado por SHA-256 antes da substituição do executável.
-- Esta versão 0.12.0 deve ser validada antes de ser publicada no GitHub.
+- A versão 0.12.1 separa a inicialização do aplicativo da abertura automática do ambiente de trabalho.
 
 ## Instalação e execução
 
