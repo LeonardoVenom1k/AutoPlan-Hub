@@ -43,6 +43,7 @@ class WorkEnvironmentConfig:
     notepad_enabled: bool = True
     chrome_restores_tabs: bool = False
     start_with_windows: bool = False
+    open_environment_on_startup: bool = False
 
 
 def config_path() -> Path:
@@ -58,6 +59,8 @@ def load_config(path: Path | None = None) -> WorkEnvironmentConfig:
         raw = json.loads(target.read_text(encoding='utf-8'))
         allowed = WorkEnvironmentConfig.__dataclass_fields__
         values = {key: value for key, value in raw.items() if key in allowed}
+        if 'open_environment_on_startup' not in raw:
+            values['open_environment_on_startup'] = bool(raw.get('start_with_windows', False))
         config = WorkEnvironmentConfig(**values)
         for name in ('whatsapp_mode', 'outlook_mode', 'teams_mode'):
             if getattr(config, name) not in {'web', 'desktop'}:

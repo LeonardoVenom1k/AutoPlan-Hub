@@ -56,3 +56,23 @@ def test_preferencia_de_inicio_automatico_e_persistida(tmp_path):
     save_config(config, path)
     assert load_config(path).start_with_windows is True
     assert '--auto-ambiente' in startup_command()
+
+
+def test_abertura_do_ambiente_no_inicio_e_uma_escolha_separada(tmp_path):
+    path = tmp_path / 'preferencias.json'
+    config = WorkEnvironmentConfig(
+        start_with_windows=True,
+        open_environment_on_startup=False,
+    )
+    save_config(config, path)
+    loaded = load_config(path)
+    assert loaded.start_with_windows is True
+    assert loaded.open_environment_on_startup is False
+
+
+def test_configuracao_antiga_preserva_abertura_automatica(tmp_path):
+    path = tmp_path / 'preferencias.json'
+    path.write_text('{"start_with_windows": true}', encoding='utf-8')
+    loaded = load_config(path)
+    assert loaded.start_with_windows is True
+    assert loaded.open_environment_on_startup is True

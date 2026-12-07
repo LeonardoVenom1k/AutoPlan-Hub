@@ -326,11 +326,10 @@ class AutoPlanHub(tk.Tk):
                 bg='#C62828', fg='white', cursor='hand2', command=self.download_update)
             messagebox.showerror('Falha na atualização', str(error))
             return
-        messagebox.showinfo(
-            'Atualização preparada',
+        show_app_notification(
+            self, 'Atualização preparada',
             f'A nova versão será instalada em:\n{target}\n\nO AutoPlan Hub será reiniciado.',
-        )
-        self.exit_application()
+            kind='success', on_close=self.exit_application, button_text='Reiniciar')
 
     def open_work_environment(self):
         module = APP_DIR / 'automacoes' / 'ambiente_trabalho' / 'ui.py'
@@ -351,11 +350,10 @@ class AutoPlanHub(tk.Tk):
             messagebox.showerror('Não foi possível abrir', f'Falha ao abrir o ambiente de trabalho:\n{exc}')
             return
         if failures:
-            messagebox.showwarning(
-                'Ambiente aberto com avisos',
+            show_app_notification(
+                self, 'Ambiente aberto com avisos',
                 'Itens abertos:\n- ' + ('\n- '.join(successes) if successes else 'Nenhum') +
-                '\n\nNão foi possível abrir:\n- ' + '\n- '.join(failures),
-            )
+                '\n\nNão foi possível abrir:\n- ' + '\n- '.join(failures), kind='warning')
 
     def open_consolidator(self):
         module = APP_DIR / 'automacoes' / 'planilha_mae' / 'ui.py'
@@ -490,7 +488,9 @@ def show_splash(root, on_finished):
 def run():
     argument = sys.argv[1] if len(sys.argv) > 1 else ''
     if argument == '--auto-ambiente':
-        launch_environment(load_config())
+        config = load_config()
+        if config.open_environment_on_startup:
+            launch_environment(config)
         AutoPlanHub(start_hidden=True).mainloop()
     elif argument == '--ambiente-trabalho':
         from automacoes.ambiente_trabalho.ui import WorkEnvironmentWindow

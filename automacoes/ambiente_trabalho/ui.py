@@ -1,8 +1,9 @@
 """Tela de configuração do ambiente de trabalho."""
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import ttk
 
-from app_info import APP_NAME, AppWindow, apply_window_icon, center_window
+from app_info import (APP_NAME, AppWindow, apply_window_icon, center_window,
+                      show_app_notification)
 from automacoes.ambiente_trabalho.service import (
     WorkEnvironmentConfig,
     launch_environment,
@@ -120,15 +121,32 @@ class WorkEnvironmentWindow(AppWindow):
         self.vars['start_with_windows'] = start_with_windows
         ttk.Checkbutton(
             browser,
-            text='Iniciar com o Windows e abrir automaticamente este ambiente',
+            text='Iniciar o AutoPlan Hub com o Windows',
             variable=start_with_windows,
             style='White.TCheckbutton',
         ).pack(anchor='w', pady=(12, 0))
         tk.Label(
             browser,
-            text='Ao entrar no computador, abre os aplicativos, sites e pastas marcados acima.',
+            text='Ao entrar no computador, mantém o AutoPlan Hub disponível na bandeja.',
             bg='white', fg='#64748B', font=('Segoe UI', 9),
         ).pack(anchor='w', padx=(24, 0), pady=(4, 0))
+        open_on_startup = tk.BooleanVar(value=self.config_data.open_environment_on_startup)
+        self.vars['open_environment_on_startup'] = open_on_startup
+        self.open_on_startup_check = ttk.Checkbutton(
+            browser,
+            text='Abrir automaticamente o ambiente de trabalho ao iniciar',
+            variable=open_on_startup,
+            style='White.TCheckbutton',
+        )
+        self.open_on_startup_check.pack(anchor='w', padx=(24, 0), pady=(12, 0))
+        self.open_on_startup_note = tk.Label(
+            browser,
+            text='Abre os aplicativos, sites e pastas marcados acima junto com o Windows.',
+            bg='white', fg='#64748B', font=('Segoe UI', 9),
+        )
+        self.open_on_startup_note.pack(anchor='w', padx=(48, 0), pady=(4, 0))
+        start_with_windows.trace_add('write', self._sync_startup_options)
+        self._sync_startup_options()
 
         note = tk.Label(body,
                         text='As escolhas ficam salvas somente neste computador. O AutoPlan Hub não fecha o Chrome nem altera abas já abertas.',
@@ -140,6 +158,16 @@ class WorkEnvironmentWindow(AppWindow):
         ttk.Button(actions, text='Voltar ao menu', style='Secondary.TButton', command=self.destroy).pack(side='left')
         ttk.Button(actions, text='Salvar preferências', style='Secondary.TButton', command=self._save).pack(side='right')
         ttk.Button(actions, text='Salvar e abrir agora', style='Primary.TButton', command=self._save_and_launch).pack(side='right', padx=(0, 10))
+
+    def _sync_startup_options(self, *_args):
+        enabled = self.vars['start_with_windows'].get()
+        if enabled:
+            self.open_on_startup_check.state(['!disabled'])
+            self.open_on_startup_note.configure(fg='#64748B')
+        else:
+            self.vars['open_environment_on_startup'].set(False)
+            self.open_on_startup_check.state(['disabled'])
+            self.open_on_startup_note.configure(fg='#A0A8B2')
 
     def _config_from_form(self):
         return WorkEnvironmentConfig(
@@ -156,6 +184,7 @@ class WorkEnvironmentWindow(AppWindow):
             notepad_enabled=self.vars['notepad_enabled'].get(),
             chrome_restores_tabs=self.vars['chrome_restores_tabs'].get(),
             start_with_windows=self.vars['start_with_windows'].get(),
+            open_environment_on_startup=self.vars['open_environment_on_startup'].get(),
         )
 
     def _save(self, show_message=True):
@@ -164,10 +193,14 @@ class WorkEnvironmentWindow(AppWindow):
             save_config(self.config_data)
             set_startup_enabled(self.config_data.start_with_windows)
             if show_message:
-                messagebox.showinfo('Preferências salvas', 'Suas escolhas foram salvas neste computador.')
+                show_app_notification(
+                    self, 'Preferências salvas',
+                    'Suas escolhas foram salvas neste computador.', kind='success')
             return True
         except OSError as exc:
-            messagebox.showerror('Não foi possível salvar', f'Falha ao salvar as preferências:\n{exc}')
+            show_app_notification(
+                self, 'Não foi possível salvar',
+                f'Falha ao salvar as preferências:\n{exc}', kind='warning')
             return False
 
     def _save_and_launch(self):
@@ -175,13 +208,14 @@ class WorkEnvironmentWindow(AppWindow):
             return
         successes, failures = launch_environment(self.config_data)
         if failures:
-            messagebox.showwarning(
-                'Ambiente aberto com avisos',
+            show_app_notification(
+                self, 'Ambiente aberto com avisos',
                 'Itens abertos:\n- ' + ('\n- '.join(successes) if successes else 'Nenhum') +
-                '\n\nNão foi possível abrir:\n- ' + '\n- '.join(failures),
-            )
+                '\n\nNão foi possível abrir:\n- ' + '\n- '.join(failures), kind='warning')
         else:
-            messagebox.showinfo('Ambiente de trabalho', 'As ferramentas selecionadas foram abertas.')
+            show_app_notification(
+                self, 'Ambiente de trabalho',
+                'As ferramentas selecionadas foram abertas.', kind='success')
 
 
 if __name__ == '__main__':
