@@ -255,7 +255,7 @@ def configure_document(doc):
     table.columns[0].width = Cm(12.5)
     table.columns[1].width = Cm(4.1)
     left = table.cell(0, 0).paragraphs[0]
-    left.add_run('Leonardo Aguiar   |   AutoPlan Hub 0.11.2').font.size = Pt(8.5)
+    left.add_run('Leonardo Aguiar   |   AutoPlan Hub 0.12.0').font.size = Pt(8.5)
     left.runs[0].font.color.rgb = RGBColor.from_string(MUTED)
     add_page_number(table.cell(0, 1).paragraphs[0])
     set_table_borders(table, color='FFFFFF', size='0')
@@ -297,7 +297,7 @@ def build():
     doc.add_paragraph()
     cover = doc.add_table(rows=4, cols=2)
     cover_data = [
-        ('Versão do software', '0.11.2'),
+        ('Versão do software', '0.12.0'),
         ('Versão do documento', '8.0'),
         ('Responsável', 'Leonardo Aguiar'),
         ('Data de emissão', '2 de dezembro de 2026'),
@@ -348,7 +348,7 @@ def build():
     add_heading(doc, 'Apresentação', 1)
     add_body(doc, 'Este documento registra a finalidade, a arquitetura, as regras de funcionamento, os procedimentos de uso e o histórico de versões do AutoPlan Hub. Ele serve como referência para operação, manutenção, evolução e publicação controlada do projeto em um repositório público.')
     add_body(doc, 'Repositório oficial: https://github.com/LeonardoVenom1k/AutoPlan-Hub')
-    add_body(doc, 'A versão 0.11.2 salva o filtro da limpeza de Logística já ativo, mantendo SPTrans fora da visualização inicial sem remover seus registros, além de preservar as regras fixas de amarelo do macro.')
+    add_body(doc, 'A versão 0.12.0 aprimora a abertura com splash, centralização por monitor e bandeja do Windows. Também permite importar e baixar os cadastros de técnicos MS e de vínculos de supervisão, mantidos no perfil local do usuário.')
 
     doc.add_page_break()
     p = doc.add_paragraph()
@@ -364,7 +364,7 @@ def build():
     add_heading(doc, '1 Visão geral do produto', 1)
     add_heading(doc, '1.1 Objetivo', 2)
     add_body(doc, 'O AutoPlan Hub centraliza automações operacionais em uma única interface. Cada automação é isolada em seu próprio módulo, o que reduz o impacto de mudanças, facilita testes e permite acrescentar novas funções sem transformar o projeto em um único arquivo difícil de manter.')
-    add_heading(doc, '1.2 Escopo da versão 0.11.2', 2)
+    add_heading(doc, '1.2 Escopo da versão 0.12.0', 2)
     add_bullets(doc, [
         'Menu principal com o Ambiente de Trabalho como primeira opção e as automações de planilhas logo abaixo.',
         'Preferências persistentes para abrir WhatsApp, Outlook e Teams no Desktop ou no Chrome.',
@@ -372,7 +372,7 @@ def build():
         'Botões separados para abrir imediatamente ou modificar a configuração.',
         'Opção para respeitar a restauração das abas da sessão anterior pelo Chrome.',
         'Botões Abrir e Configurar com as mesmas dimensões e o mesmo padrão visual.',
-        'Módulos planejados de Auditoria de localização e Cobrador automático exibidos de forma bloqueada.',
+        'Módulo planejado de Auditoria de localização exibido de forma bloqueada.',
         'Menu rolável e altura inicial compatível com telas menores e com a barra de tarefas do Windows.',
         'Módulos carregados no mesmo processo do menu, com transição direta e sem abrir uma segunda cópia do executável.',
         'Janelas centralizadas e exibidas com transição suave de aparecimento.',
@@ -384,7 +384,6 @@ def build():
         'Validação do endereço, nome e assinatura SHA-256 antes da substituição do executável.',
         'Verificação automática de atualização na abertura e a cada sessenta minutos.',
         'Aviso central de atualização com as escolhas Atualizar agora, Lembrar mais tarde e Ficar nesta versão.',
-        'Módulo planejado Cobrador automático exibido de forma bloqueada.',
         'Abertura opcional de Maxtrack GO, Zendesk, ChatGPT, Downloads e Bloco de Notas.',
         'Identidade visual própria, ícone para Windows e informações de autor e versão.',
         'Consolidador de Planilha Mãe com modos de criação e atualização.',
@@ -420,7 +419,7 @@ def build():
         ('automacoes/ajuda/service.py', 'Verificação, download e integridade da documentação armazenada localmente.'),
         ('app_info.py', 'Nome, autor, versão, caminhos do ícone e centralização das janelas.'),
         ('automacoes/planilha_mae/ui.py', 'Tela do Consolidador, seleção de arquivos, progresso e mensagens.'),
-        ('automacoes/planilha_mae/service.py', 'Validação, criação, atualização, backup e relatório de processamento.'),
+        ('automacoes/planilha_mae/service.py', 'Validação, criação, atualização e backup.'),
         ('automacoes/planilha_mae/engine.py', 'Leitura, normalização, comparação, escrita do Excel e Tabela Dinâmica.'),
         ('automacoes/planilha_mae/theme.py', 'Cores e estilos visuais do módulo.'),
         ('automacoes/limpeza_planilhas/service.py', 'Leitura do relatório, reorganização, cores, filtros e gravação segura.'),
@@ -451,7 +450,7 @@ def build():
         'O motor lê e normaliza os arquivos de origem.',
         'Os registros são comparados e consolidados por uma chave de visita.',
         'A Planilha Mãe, a aba Inconformidades e o Painel são gerados ou atualizados.',
-        'O Excel cria a Tabela Dinâmica nativa e o relatório de processamento é salvo.',
+        'O Excel cria a Tabela Dinâmica nativa e a interface apresenta um card de conclusão.',
     ])
 
     add_heading(doc, '3 Instalação e execução', 1)
@@ -518,12 +517,12 @@ def build():
         'Aba Inconformidades após as abas diárias.',
         'Aba Painel imediatamente depois de Inconformidades.',
         'Tabela Dinâmica com filtro, contagem e detalhamento por duplo clique.',
-        'Relatório de conflitos, atualizações, avisos e backup.',
+        'Card de conclusão com lembrete de revisão e caminho do arquivo.',
     ])
 
     add_heading(doc, '5 Gerador de Planilha Rank', 1)
     add_heading(doc, '5.1 Entradas e resultado', 2)
-    add_body(doc, 'A Planilha Mãe e o relatório final mais recente são entradas obrigatórias. O relatório final é comparado pelo ID do contrato para atualizar resultados, horários e inconformidades, aceitando troca de técnico e remarcação quando a correspondência é segura. Opcionalmente, o usuário pode selecionar uma Planilha Rank anterior para reaproveitar a relação entre prestadores e supervisores. O resultado é salvo com o nome Planilha Rank - Mês Ano - Logística e EAB - Fechamento.xlsx na pasta escolhida.')
+    add_body(doc, 'A Planilha Mãe e o relatório final mais recente são entradas obrigatórias. O relatório final é comparado pelo ID do contrato para atualizar resultados, horários e inconformidades, aceitando troca de técnico e remarcação quando a correspondência é segura. O vínculo entre técnicos, prestadores e supervisores é carregado do cadastro local do AutoPlan Hub. Esse cadastro pode ser importado de um JSON ou de uma Planilha Rank existente e baixado para backup. O resultado é salvo com o nome Planilha Rank - Mês Ano - Logística e EAB - Fechamento.xlsx na pasta escolhida.')
     add_heading(doc, '5.2 Estrutura gerada', 2)
     add_bullets(doc, [
         'Painel Inconformidades e sua base detalhada.',
@@ -536,14 +535,14 @@ def build():
     add_heading(doc, '5.3 Critérios dos rankings', 2)
     add_body(doc, 'A Base Rank combina as visitas concluídas com Atrasado - Técnico informou, Atrasado - Técnico não informou, Atraso Penalizado e No Show. The Best considera somente prestadores sem essas ocorrências e ordena pelo volume concluído. Ugly ordena prestadores com ocorrências pela quantidade total. No Show permanece em uma tabela própria. Espaços excedentes e variações simples são normalizados para impedir a separação indevida do mesmo prestador.')
     add_heading(doc, '5.4 Veículos e supervisão', 2)
-    add_body(doc, 'O painel de veículos reúne cancelamentos pelo cliente, ausências da equipe, divergências ou ausência de kit, falta de integridade, veículo indisponível e reagendamento cancelado pelo cliente. O painel de supervisão usa as quatro categorias penalizadoras. Quando não existe Rank anterior ou surge um prestador novo, a supervisão fica como Não mapeado para revisão humana.')
+    add_body(doc, 'O painel de veículos reúne cancelamentos pelo cliente, ausências da equipe, divergências ou ausência de kit, falta de integridade, veículo indisponível e reagendamento cancelado pelo cliente. O painel de supervisão usa as quatro categorias penalizadoras. Quando não existe vínculo no cadastro local ou surge um prestador novo, a supervisão fica como Não mapeado para revisão humana.')
     add_heading(doc, '5.5 Painéis dinâmicos', 2)
     add_body(doc, 'Os quatro painéis são Tabelas Dinâmicas nativas do Excel. Os filtros permanecem disponíveis e o duplo clique em uma contagem abre os registros que formam aquele total. No Painel Veículo Indisponível, os clientes são ordenados do maior Total Geral para o menor. Os painéis de supervisão e de veículo indisponível exibem grades completas. No Rank Ugly, o quadro de No Show fica abaixo da tabela principal com cabeçalho vermelho. A aba Inconformidades segue o mesmo padrão visual da Planilha Mãe. As bases técnicas ficam ocultas para preservar a apresentação sem impedir auditoria ou atualização.')
     add_body(doc, 'No Painel Supervisão, o vínculo é reaproveitado pelo campo Técnico. O prestador é usado somente como alternativa quando todos os seus registros conhecidos pertencem à mesma supervisão, evitando classificar incorretamente empresas que possuem técnicos de equipes diferentes. A Tabela Dinâmica apresenta apenas a hierarquia Supervisão e Prestador; o técnico é uma chave interna de associação e não aparece como terceiro nível do painel.')
     add_body(doc, 'A comparação de técnicos normaliza acentos, maiúsculas e espaços, considera o nome antes de complementos de equipe ou empresa e permite aproximação textual apenas quando existe um único candidato seguro. Se o registro não possuir prestador, o painel utiliza o nome do técnico como rótulo, evitando o agrupamento (vazio).')
-    add_body(doc, 'Durante o processamento, o log mostra a leitura do Rank anterior e cada associação no formato Técnico para Supervisão, indicando se o vínculo veio do próprio técnico ou de um prestador sem ambiguidade. Também apresenta os totais carregados, mapeados e não mapeados. Quando nenhum Rank anterior é selecionado, a tela exibe um aviso explícito. O relatório final registra a mesma auditoria para facilitar a conferência posterior.')
-    add_heading(doc, '5.6 Relatórios e revisão obrigatória', 2)
-    add_body(doc, 'Os relatórios são organizados em seções de identificação, arquivos utilizados, resultado resumido, detalhamento do processamento, método de mapeamento quando aplicável e checklist de revisão. Ao finalizar qualquer geração ou atualização, o AutoPlan Hub também exibe um aviso para que o usuário revise dados ausentes, conflitos, totais, associações e detalhes antes de entregar, enviar ou considerar a planilha como versão oficial.')
+    add_body(doc, 'Durante o processamento, o log mostra os totais de vínculos carregados, mapeados e não mapeados. O cadastro ativo é salvo em %LOCALAPPDATA%\\AutoPlan Hub\\mapeamento_supervisao.json e deixa de exigir a seleção de uma Rank anterior a cada geração.')
+    add_heading(doc, '5.6 Cards e revisão obrigatória', 2)
+    add_body(doc, 'Ao finalizar qualquer geração ou atualização, o AutoPlan Hub exibe um card próprio para que o usuário revise dados ausentes, conflitos, totais, associações e detalhes antes de entregar, enviar ou considerar a planilha como versão oficial. Os antigos relatórios TXT de processamento não são mais gerados.')
     add_body(doc, 'A conclusão também reproduz um arquivo WAV da pasta sounds de forma assíncrona. Se o arquivo estiver ausente ou o sistema não conseguir reproduzi-lo, o processamento e a mensagem final continuam normalmente.')
 
     add_heading(doc, '6 Limpeza de planilhas diárias', 1)
@@ -551,7 +550,7 @@ def build():
     add_body(doc, 'A tela apresenta as opções Logística, Raízen e SPTrans. Somente Logística está ativa nesta versão. Raízen e SPTrans permanecem visíveis e bloqueadas para indicar as próximas etapas sem permitir um processamento com regras ainda não aprovadas.')
     add_body(doc, 'Na limpeza de Logística, todos os registros são preservados. O arquivo é salvo com o filtro inicial ativo, apresentando o dia atual e retirando SPTrans apenas da visualização. Ao mudar a seleção do filtro, o Excel recalcula as linhas exibidas. As regras fixas de amarelo definidas no macro continuam obrigatórias; os técnicos e prestadores cadastrados pelo usuário são acrescentados a essa base, sem substituir as regras existentes.')
     add_body(doc, 'O usuário informa separadamente a pasta e o nome da planilha limpa. O nome é salvo no perfil do Windows e reaparece no próximo uso, permitindo alterar somente a data ou outro trecho necessário. A extensão .xlsx é acrescentada automaticamente quando estiver ausente.')
-    add_body(doc, 'O botão Editar técnicos abre duas listas simples: Técnicos MS, comparada com a coluna Técnico, e Prestadores MS, comparada com Prestador de Serviço do Técnico. Os nomes já conhecidos são carregados inicialmente, linhas vazias e duplicidades são removidas ao salvar e Restaurar lista padrão recupera os dois cadastros originais. O arquivo de preferências fica em %LOCALAPPDATA%\\AutoPlan Hub\\limpeza_planilhas.json e é aplicado nas próximas limpezas para definir o destaque amarelo.')
+    add_body(doc, 'O botão Editar técnicos abre duas listas simples: Técnicos MS, comparada com a coluna Técnico, e Prestadores MS, comparada com Prestador de Serviço do Técnico. Os nomes já conhecidos são carregados inicialmente, linhas vazias e duplicidades são removidas ao salvar e Restaurar lista padrão recupera os dois cadastros originais. Os botões Importar e Baixar permitem transportar o cadastro em JSON. O arquivo ativo fica em %LOCALAPPDATA%\\AutoPlan Hub\\limpeza_planilhas.json e é aplicado nas próximas limpezas para definir o destaque amarelo.')
     add_heading(doc, '6.2 Limpeza da Logística', 2)
     add_body(doc, 'O serviço reconhece relatórios brutos com cabeçalho na linha 4 e planilhas já estruturadas com cabeçalho na linha 1. Os dados são reorganizados em 16 colunas: Id contrato, Cliente, Técnico, Prestador de Serviço do Técnico, Tipo visita, Etapa Visita, Status, Observações, Informações, Motivo Cancelamento da Visita, Data Inicio, Data Fim, Data Visita Inicio, Data Visita Fim, Placa e Frota. Todos os registros são mantidos e ordenados por Data Início. A primeira linha permanece congelada durante a rolagem e recebe fundo azul com texto branco, seguindo o padrão visual da Planilha Mãe.')
     add_heading(doc, '6.3 Cores e filtro inicial', 2)
@@ -641,7 +640,7 @@ def build():
 
     add_heading(doc, '10 Versionamento Git e publicação', 1)
     add_heading(doc, '10.1 Modelo de versão', 2)
-    add_body(doc, 'O projeto usa versionamento semântico no formato MAJOR.MINOR.PATCH. MAJOR indica mudança incompatível, MINOR indica nova funcionalidade compatível e PATCH indica correção compatível. A versão atual é 0.11.2, que ativa corretamente o filtro inicial de Logística sem remover registros.')
+    add_body(doc, 'O projeto usa versionamento semântico no formato MAJOR.MINOR.PATCH. MAJOR indica mudança incompatível, MINOR indica nova funcionalidade compatível e PATCH indica correção compatível. A versão atual é 0.12.0, que aprimora a experiência do aplicativo e torna portáteis os cadastros operacionais.')
     add_heading(doc, '10.2 Convenção de commits', 2)
     commits = [
         ('feat:', 'Nova funcionalidade.'), ('fix:', 'Correção de defeito.'),
@@ -695,7 +694,7 @@ def build():
         'Criar uma branch com nome curto e descritivo.',
         'Alterar apenas o módulo responsável pelo comportamento.',
         'Executar testes com dados fictícios antes de usar dados reais.',
-        'Validar a interface, a planilha gerada e o relatório.',
+        'Validar a interface, a planilha gerada e os cards de conclusão.',
         'Atualizar este documento e o README quando a mudança afetar o uso ou a arquitetura.',
         'Atualizar APP_VERSION conforme o impacto e criar um commit convencional.',
     ])
@@ -704,14 +703,8 @@ def build():
         'Empacotamento em executável Windows com ícone próprio.',
         'Instalador e mecanismo de atualização controlada.',
         'Tela de configurações para categorias e mapeamentos.',
-        'Tela de manutenção do cadastro de supervisão sem depender de uma planilha anterior.',
         'Novos módulos no menu do AutoPlan Hub.',
-        'Cobrador automático com horário definido pelo usuário, empresa obtida da planilha e envio por resposta à confirmação.',
     ])
-
-    add_heading(doc, '11.4 Especificação futura do Cobrador automático', 2)
-    add_body(doc, 'O módulo permanece bloqueado nesta versão. Quando implementado, deverá localizar a confirmação do atendimento, acessar a ação de resposta e enviar a cobrança no horário informado pelo usuário. A mensagem deverá perguntar se o responsável já está a caminho, solicitar a previsão de chegada e incluir a empresa obtida da planilha.')
-    add_body(doc, 'Não deverão receber cobrança os registros cancelados por texto ou cor vermelha, os concluídos em verde e os classificados como Aguardando ação gestor. Registros MTS identificados em amarelo deverão ser cobrados uma hora depois do horário programado. Essas regras precisarão de validação em ambiente controlado antes da ativação do módulo.')
 
     add_heading(doc, '12 Histórico de versões', 1)
     versions = doc.add_table(rows=1, cols=5)
@@ -738,7 +731,7 @@ def build():
         ['0.6.2','3.2','16/11/2026','Leonardo Aguiar','Botões do ambiente padronizados e módulos planejados exibidos de forma bloqueada no menu.'],
         ['0.6.3','3.3','16/11/2026','Leonardo Aguiar','Menu rolável para evitar corte da parte inferior e manter o rodapé visível sem maximização.'],
         ['0.7.0','4.0','16/11/2026','Leonardo Aguiar','Executável único para Windows e atualização com manifesto público, confirmação e verificação SHA-256.'],
-        ['0.7.1','4.1','16/11/2026','Leonardo Aguiar','Verificação automática na abertura e a cada hora, além do Cobrador automático planejado e bloqueado.'],
+        ['0.7.1','4.1','16/11/2026','Leonardo Aguiar','Verificação automática de atualizações na abertura e a cada hora.'],
         ['0.8.0','5.0','18/11/2026','Leonardo Aguiar','Importação de conversa TXT ou ZIP, filtro por data, prévia e atualização incremental com backup.'],
         ['0.9.0','6.0','01/12/2026','Leonardo Aguiar','Agendamentos sem placa removido e Limpeza de Planilhas Diárias criada com o modelo Logística.'],
         ['0.9.1','6.1','01/12/2026','Leonardo Aguiar','Gerador de Planilha Rank passou a comparar obrigatoriamente o relatório final mais recente.'],
@@ -748,6 +741,7 @@ def build():
         ['0.11.0','8.0','02/12/2026','Leonardo Aguiar','Inicialização opcional com o Windows, abertura mais rápida, janelas centralizadas, transição suave e rodapé fixo.'],
         ['0.11.1','8.1','02/12/2026','Leonardo Aguiar','Limpeza de Logística preserva todos os registros e mantém as regras fixas de amarelo do macro.'],
         ['0.11.2','8.2','02/12/2026','Leonardo Aguiar','Filtro inicial da Logística salvo como ativo, ocultando SPTrans sem remover seus registros.'],
+        ['0.12.0','9.0','07/12/2026','Leonardo Aguiar','Splash, bandeja do Windows, centralização por monitor, cards próprios, novo som e cadastros portáteis de técnicos e supervisão.'],
     ]:
         row=versions.add_row().cells
         for i,value in enumerate(values): row[i].text=value
