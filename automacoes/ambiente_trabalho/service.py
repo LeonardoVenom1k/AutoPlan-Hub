@@ -81,12 +81,34 @@ def save_config(config: WorkEnvironmentConfig, path: Path | None = None) -> Path
 
 def startup_command() -> str:
     if getattr(sys, 'frozen', False):
-        return f'"{Path(sys.executable).resolve()}" --auto-ambiente'
+        return f'"{startup_executable_path()}" --auto-ambiente'
     python = Path(sys.executable)
     pythonw = python.with_name('pythonw.exe')
     launcher = pythonw if pythonw.is_file() else python
     main = Path(__file__).resolve().parents[2] / 'main.py'
     return f'"{launcher}" "{main}" --auto-ambiente'
+
+
+def startup_executable_path() -> Path:
+    base = Path(os.environ.get('LOCALAPPDATA') or Path.home())
+    return base / 'Programs' / 'AutoPlan Hub' / 'AutoPlan-Hub.exe'
+
+
+def refresh_startup_installation() -> Path | None:
+    """Mantém uma cópia estável do executável para a inicialização do Windows."""
+    if not getattr(sys, 'frozen', False):
+        return None
+    source = Path(sys.executable).resolve()
+    target = startup_executable_path()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if source != target.resolve() and (
+        not target.is_file() or source.stat().st_mtime_ns != target.stat().st_mtime_ns
+        or source.stat().st_size != target.stat().st_size
+    ):
+        temporary = target.with_suffix('.new.exe')
+        shutil.copy2(source, temporary)
+        temporary.replace(target)
+    return target
 
 
 def set_startup_enabled(enabled: bool) -> None:
@@ -98,6 +120,7 @@ def set_startup_enabled(enabled: bool) -> None:
     key_path = r'Software\Microsoft\Windows\CurrentVersion\Run'
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key_path, 0, winreg.KEY_SET_VALUE) as key:
         if enabled:
+            refresh_startup_installation()
             winreg.SetValueEx(key, 'AutoPlan Hub Ambiente', 0, winreg.REG_SZ, startup_command())
         else:
             try:

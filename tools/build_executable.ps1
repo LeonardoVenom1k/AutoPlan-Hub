@@ -18,7 +18,7 @@ python -m PyInstaller `
     --name $name `
     --icon (Join-Path $projectRoot 'assets\autoplan-hub.ico') `
     --add-data "$(Join-Path $projectRoot 'assets');assets" `
-    --add-data "$(Join-Path $projectRoot 'sounds\872716__heyheytheree__notify-sci-fi-ui-sfx-free.wav');sounds" `
+    --add-data "$(Join-Path $projectRoot 'sounds\582602__nezuai__ui-sound-3.wav');sounds" `
     --hidden-import win32com.client `
     --hidden-import pythoncom `
     --hidden-import pywintypes `

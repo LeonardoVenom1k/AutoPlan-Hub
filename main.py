@@ -7,9 +7,12 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import messagebox, ttk
 
-from app_info import (APP_AUTHOR, APP_NAME, APP_VERSION, apply_window_icon,
-                      center_window, fade_in_window)
-from automacoes.ambiente_trabalho.service import launch_environment, load_config
+from app_info import (APP_AUTHOR, APP_NAME, APP_VERSION, ICON_ICO, ICON_PNG,
+                      apply_window_icon, center_window, fade_in_window,
+                      show_app_notification)
+from automacoes.ambiente_trabalho.service import (launch_environment, load_config,
+                                                  refresh_startup_installation)
+from tray import TrayIcon
 from atualizacao.service import (UpdatePreferences, fetch_release, is_newer,
                                  load_preferences as load_update_preferences,
                                  prepare_update,
@@ -26,8 +29,9 @@ def python_gui_executable():
 
 
 class AutoPlanHub(tk.Tk):
-    def __init__(self):
+    def __init__(self, start_hidden=False):
         super().__init__()
+        self.withdraw()
         self.title('AutoPlan Hub')
         self.minsize(820, 600)
         self.configure(bg='#EEF3F8')
@@ -51,6 +55,7 @@ class AutoPlanHub(tk.Tk):
         content_area = tk.Frame(self, bg='#EEF3F8')
         content_area.pack(fill='both', expand=True)
         canvas = tk.Canvas(content_area, bg='#EEF3F8', highlightthickness=0)
+        self.menu_canvas = canvas
         scrollbar = ttk.Scrollbar(content_area, orient='vertical', command=canvas.yview)
         canvas.configure(yscrollcommand=scrollbar.set)
         scrollbar.pack(side='right', fill='y')
@@ -72,6 +77,7 @@ class AutoPlanHub(tk.Tk):
 
         canvas.bind('<Enter>', lambda _event: canvas.bind_all('<MouseWheel>', scroll_menu))
         canvas.bind('<Leave>', lambda _event: canvas.unbind_all('<MouseWheel>'))
+        self.after_idle(lambda: canvas.yview_moveto(0))
         tk.Label(content, text='Automações disponíveis', bg='#EEF3F8', fg='#1F2937',
                  font=('Segoe UI', 16, 'bold')).pack(anchor='w', pady=(0, 14))
 
@@ -137,11 +143,10 @@ class AutoPlanHub(tk.Tk):
         planned = tk.Frame(content, bg='#EEF3F8')
         planned.pack(fill='x', anchor='n', pady=(14, 0))
         planned.columnconfigure(0, weight=1)
-        planned.columnconfigure(1, weight=1)
 
         location_card = tk.Frame(planned, bg='#F8FAFC', highlightbackground='#C9D5E3',
                                  highlightthickness=1, padx=18, pady=14)
-        location_card.grid(row=0, column=0, sticky='nsew', padx=(0, 7))
+        location_card.grid(row=0, column=0, sticky='nsew')
         tk.Label(location_card, text='Auditoria de localização', bg='#F8FAFC', fg='#526273',
                  font=('Segoe UI', 12, 'bold')).pack(anchor='w')
         tk.Label(location_card,
@@ -150,26 +155,12 @@ class AutoPlanHub(tk.Tk):
                  wraplength=330, justify='left').pack(anchor='w', pady=(4, 10))
         ttk.Button(location_card, text='Em desenvolvimento', state='disabled').pack(anchor='w')
 
-        collection_card = tk.Frame(planned, bg='#F8FAFC', highlightbackground='#C9D5E3',
-                                   highlightthickness=1, padx=18, pady=14)
-        collection_card.grid(row=0, column=1, sticky='nsew', padx=(7, 0))
-        tk.Label(collection_card, text='Cobrador automático', bg='#F8FAFC', fg='#526273',
-                 font=('Segoe UI', 12, 'bold')).pack(anchor='w')
-        tk.Label(
-            collection_card,
-            text=('Programará cobranças de previsão de chegada, usando a empresa da planilha '
-                  'e respeitando os estados que não devem receber mensagem.'),
-            bg='#F8FAFC', fg='#64748B', font=('Segoe UI', 9),
-            wraplength=720, justify='left',
-        ).pack(anchor='w', pady=(4, 10))
-        ttk.Button(collection_card, text='Em desenvolvimento', state='disabled').pack(anchor='w')
-
         footer = tk.Frame(self, bg='#E3EAF2', padx=20, pady=9)
         footer.pack(fill='x', side='bottom')
         tk.Label(footer, text=f'{APP_NAME}  •  Desenvolvido por {APP_AUTHOR}  •  Versão {APP_VERSION}', bg='#E3EAF2', fg='#526273',
                  font=('Segoe UI', 9)).pack(side='left')
-        ttk.Button(footer, text='Fechar', style='Secondary.TButton',
-                   command=self.destroy).pack(side='right')
+        ttk.Button(footer, text='Minimizar', style='Secondary.TButton',
+                   command=self.confirm_minimize_to_tray).pack(side='right')
         ttk.Button(footer, text='?', width=3, style='Secondary.TButton',
                    command=self.open_help).pack(side='right', padx=(0, 10))
         self.update_button = tk.Button(
@@ -186,8 +177,45 @@ class AutoPlanHub(tk.Tk):
         self._update_check_job = None
         self.update_prompt = None
         center_window(self, 920, 700)
-        fade_in_window(self)
+        self.tray = TrayIcon(self, ICON_ICO, self.restore_from_tray, self.exit_application)
+        self.tray.start()
+        self.protocol('WM_DELETE_WINDOW', self.confirm_minimize_to_tray)
+        self.bind('<Unmap>', self._on_unmap, add='+')
+        if not start_hidden:
+            self.deiconify()
+            fade_in_window(self)
         self.after(1000, self.check_for_update)
+
+    def _on_unmap(self, _event=None):
+        try:
+            if self.state() == 'iconic':
+                self.after(20, self.withdraw)
+        except tk.TclError:
+            pass
+
+    def minimize_to_tray(self):
+        self.withdraw()
+
+    def confirm_minimize_to_tray(self):
+        show_app_notification(
+            self, 'AutoPlan Hub continuará ativo',
+            'O programa será minimizado para a bandeja do Windows.\n\n'
+            'Para abrir novamente, clique no ícone do AutoPlan Hub na área de ícones ocultos. '
+            'Para encerrar de verdade, clique com o botão direito no ícone e escolha Sair.',
+            kind='info', on_close=self.minimize_to_tray, button_text='Entendi')
+
+    def restore_from_tray(self):
+        self.deiconify()
+        self.state('normal')
+        center_window(self, 920, 700)
+        self.lift()
+        self.focus_force()
+
+    def exit_application(self):
+        try:
+            self.tray.stop()
+        finally:
+            self.destroy()
 
     def check_for_update(self):
         if self._update_check_running:
@@ -302,7 +330,7 @@ class AutoPlanHub(tk.Tk):
             'Atualização preparada',
             f'A nova versão será instalada em:\n{target}\n\nO AutoPlan Hub será reiniciado.',
         )
-        self.destroy()
+        self.exit_application()
 
     def open_work_environment(self):
         module = APP_DIR / 'automacoes' / 'ambiente_trabalho' / 'ui.py'
@@ -398,6 +426,7 @@ class AutoPlanHub(tk.Tk):
             self.after(120, self._wait_for_child_window)
             return
         self.child_window = None
+        self.menu_canvas.yview_moveto(0)
         self.deiconify()
         self.lift()
         self.focus_force()
@@ -407,15 +436,62 @@ class AutoPlanHub(tk.Tk):
             self.after(250, self._wait_for_child)
             return
         self.child_process = None
+        self.menu_canvas.yview_moveto(0)
         self.deiconify()
         self.lift()
         self.focus_force()
+
+
+def show_splash(root, on_finished):
+    """Apresenta a marca suavemente antes de abrir o menu."""
+    splash = tk.Toplevel(root)
+    splash.overrideredirect(True)
+    splash.configure(bg='#17365D')
+    splash.attributes('-topmost', True)
+    frame = tk.Frame(splash, bg='#17365D', padx=54, pady=42)
+    frame.pack(fill='both', expand=True)
+    try:
+        image = tk.PhotoImage(file=str(ICON_PNG))
+        image = image.subsample(max(1, image.width() // 150), max(1, image.height() // 150))
+        label = tk.Label(frame, image=image, bg='#17365D')
+        label.image = image
+        label.pack(pady=(0, 14))
+    except Exception:
+        pass
+    tk.Label(frame, text=APP_NAME, bg='#17365D', fg='white',
+             font=('Segoe UI', 25, 'bold')).pack()
+    tk.Label(frame, text='Preparando suas automações...', bg='#17365D', fg='#D9EAF7',
+             font=('Segoe UI', 10)).pack(pady=(7, 0))
+    center_window(splash, 430, 330)
+    splash.attributes('-alpha', 0.0)
+
+    def fade_in(step=0):
+        if not splash.winfo_exists():
+            return
+        splash.attributes('-alpha', min(1.0, step / 20))
+        if step < 20:
+            splash.after(30, fade_in, step + 1)
+        else:
+            splash.after(500, fade_out, 20)
+
+    def fade_out(step):
+        if not splash.winfo_exists():
+            return
+        splash.attributes('-alpha', max(0.0, step / 20))
+        if step > 0:
+            splash.after(22, fade_out, step - 1)
+        else:
+            splash.destroy()
+            on_finished()
+
+    splash.after(30, fade_in)
 
 
 def run():
     argument = sys.argv[1] if len(sys.argv) > 1 else ''
     if argument == '--auto-ambiente':
         launch_environment(load_config())
+        AutoPlanHub(start_hidden=True).mainloop()
     elif argument == '--ambiente-trabalho':
         from automacoes.ambiente_trabalho.ui import WorkEnvironmentWindow
         WorkEnvironmentWindow().mainloop()
@@ -432,7 +508,15 @@ def run():
         from automacoes.ajuda.ui import HelpWindow
         HelpWindow().mainloop()
     else:
-        AutoPlanHub().mainloop()
+        config = load_config()
+        if config.start_with_windows:
+            try:
+                refresh_startup_installation()
+            except OSError:
+                pass
+        app = AutoPlanHub(start_hidden=True)
+        show_splash(app, app.restore_from_tray)
+        app.mainloop()
 
 
 if __name__ == '__main__':
