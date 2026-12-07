@@ -8,10 +8,12 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from app_info import (APP_AUTHOR, APP_NAME, APP_VERSION, AppWindow, REVIEW_NOTICE,
-                      apply_window_icon, center_window, play_notification_sound)
+                      apply_window_icon, center_window, play_notification_sound,
+                      show_app_notification)
 from automacoes.planilha_mae.theme import COLORS, configure_styles
 from . import engine
 from .service import RankJobConfig, planned_output, process, validate
+from .mapping_store import export_mapping, import_mapping, load_mapping
 
 
 class RankWindow(AppWindow):
@@ -26,7 +28,6 @@ class RankWindow(AppWindow):
         now = datetime.now()
         self.mother_file = tk.StringVar()
         self.final_file = tk.StringVar()
-        self.previous_rank = tk.StringVar()
         self.output_dir = tk.StringVar(value=str(Path.home() / 'Documents'))
         self.year = tk.StringVar(value=str(now.year))
         self.month = tk.StringVar(value=engine.MONTHS_PT[now.month])
@@ -83,13 +84,15 @@ class RankWindow(AppWindow):
         ttk.Button(source, text='Selecionar relatório', command=self._pick_final).grid(
             row=4, column=2, pady=(5, 12))
 
-        ttk.Label(source, text='Planilha Rank anterior ou modelo (opcional)',
-                  style='Card.TLabel').grid(row=5, column=0, sticky='w')
-        ttk.Label(source, text='Reaproveita o vínculo entre técnicos e supervisão.',
-                  style='Muted.TLabel').grid(row=5, column=1, sticky='e', padx=8)
-        ttk.Entry(source, textvariable=self.previous_rank).grid(
-            row=6, column=0, columnspan=2, sticky='ew', padx=(0, 8), pady=(5, 0))
-        ttk.Button(source, text='Selecionar Rank', command=self._pick_previous).grid(row=6, column=2, pady=(5, 0))
+        ttk.Label(source, text='Cadastro de vínculos entre técnicos e supervisão',
+                  style='Card.TLabel').grid(row=5, column=0, sticky='w', pady=(2, 0))
+        self.mapping_status = ttk.Label(source, text=self._mapping_summary(), style='Muted.TLabel')
+        self.mapping_status.grid(row=6, column=0, sticky='w', pady=(5, 0))
+        mapping_actions = ttk.Frame(source, style='Card.TFrame')
+        mapping_actions.grid(row=5, column=1, rowspan=2, columnspan=2, sticky='e', pady=(2, 0))
+        ttk.Button(mapping_actions, text='Importar cadastro', command=self._import_mapping).pack(side='left')
+        ttk.Button(mapping_actions, text='Baixar cadastro', command=self._export_mapping).pack(
+            side='left', padx=(8, 0))
 
         settings = self._card(shell, '2. Período e destino')
         ttk.Label(settings, text='Mês', style='Card.TLabel').grid(row=1, column=0, sticky='w')
@@ -136,12 +139,39 @@ class RankWindow(AppWindow):
             self.mother_file.set(path)
             self._infer_period(show_warning=False)
 
-    def _pick_previous(self):
+    def _mapping_summary(self):
+        mapping = load_mapping()
+        technicians = sum(key.startswith('tecnico::') for key in mapping)
+        providers = sum(key.startswith('prestador::') for key in mapping)
+        return f'{technicians} técnico(s) e {providers} prestador(es) cadastrados neste computador.'
+
+    def _import_mapping(self):
         path = filedialog.askopenfilename(
-            title='Selecione a Planilha Rank anterior ou modelo',
-            filetypes=[('Excel', '*.xlsx *.xlsm')])
-        if path:
-            self.previous_rank.set(path)
+            title='Importe o cadastro ou uma Planilha Rank existente',
+            filetypes=[('Cadastro ou Planilha Rank', '*.json *.xlsx *.xlsm')], parent=self)
+        if not path:
+            return
+        try:
+            _, count = import_mapping(path)
+            self.mapping_status.config(text=self._mapping_summary())
+            show_app_notification(self, 'Cadastro importado',
+                                  f'{count} vínculo(s) foram guardados neste computador.',
+                                  kind='success')
+        except Exception as exc:
+            messagebox.showerror('Falha na importação', str(exc), parent=self)
+
+    def _export_mapping(self):
+        path = filedialog.asksaveasfilename(
+            title='Baixar cadastro de supervisão', defaultextension='.json',
+            initialfile='mapeamento_supervisao.json',
+            filetypes=[('Arquivo JSON', '*.json')], parent=self)
+        if not path:
+            return
+        try:
+            export_mapping(path)
+            show_app_notification(self, 'Cadastro baixado', f'Arquivo salvo em:\n{path}', kind='success')
+        except Exception as exc:
+            messagebox.showerror('Falha ao baixar', str(exc), parent=self)
 
     def _pick_final(self):
         path = filedialog.askopenfilename(
@@ -180,7 +210,7 @@ class RankWindow(AppWindow):
             mother_file=self.mother_file.get().strip(),
             final_file=self.final_file.get().strip(),
             output_dir=self.output_dir.get().strip(), year=year, month=month,
-            previous_rank=self.previous_rank.get().strip(), overwrite=overwrite,
+            previous_rank='', overwrite=overwrite,
         )
 
     def _start(self):
@@ -201,10 +231,7 @@ class RankWindow(AppWindow):
         self.run_button.state(['disabled'])
         self._log('Iniciando geração da Planilha Rank...', 'info')
         self._log(f'Relatório final usado na comparação: {Path(config.final_file).name}', 'info')
-        if config.previous_rank:
-            self._log(f'Rank usado no mapeamento: {Path(config.previous_rank).name}', 'info')
-        else:
-            self._log('ATENÇÃO: nenhum Rank anterior foi selecionado; a supervisão ficará Não mapeado.', 'error')
+        self._log(self._mapping_summary(), 'info')
         self.worker = threading.Thread(target=self._worker, args=(config,), daemon=True)
         self.worker.start()
 
@@ -241,15 +268,14 @@ class RankWindow(AppWindow):
                         'info',
                     )
                     self._log(f'REVISE ANTES DE ENTREGAR: {REVIEW_NOTICE}', 'info')
-                    messagebox.showwarning(
-                        'Planilha Rank concluída — revisão necessária',
-                        f'Arquivo:\n{result.output}\n\nRelatório:\n{result.report}\n\n'
+                    show_app_notification(
+                        self, 'Planilha Rank concluída — revise antes de entregar',
+                        f'Arquivo:\n{result.output}\n\n'
                         f'Visitas no ranking: {result.base_rank}\n'
                         f'Ocorrências: {result.occurrences}\n'
                         f'Mapeadas: {result.mapped}\n'
                         f'Não mapeadas: {result.unmapped}\n\n'
-                        f'ATENÇÃO:\n{REVIEW_NOTICE}',
-                    )
+                        f'{REVIEW_NOTICE}', kind='success')
                 elif event[0] == 'error':
                     exc = event[1]
                     self.run_button.state(['!disabled'])

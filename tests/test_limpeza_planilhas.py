@@ -4,8 +4,18 @@ from openpyxl import Workbook, load_workbook
 
 from automacoes.limpeza_planilhas.service import (
     OUTPUT_HEADERS, CleanupPreferences, clean_logistics, load_preferences,
-    normalized_output_name, save_preferences,
+    export_preferences, import_preferences, normalized_output_name, save_preferences,
 )
+
+
+def test_cadastro_ms_pode_ser_baixado_e_importado(tmp_path, monkeypatch):
+    monkeypatch.setenv('LOCALAPPDATA', str(tmp_path / 'local'))
+    portable = tmp_path / 'tecnicos_ms.json'
+    preferences = CleanupPreferences('Teste.xlsx', ('Técnico Novo',), ('Prestador Novo',))
+    export_preferences(portable, preferences)
+    imported = import_preferences(portable)
+    assert 'Técnico Novo' in imported.ms_technicians
+    assert 'Prestador Novo' in imported.ms_providers
 
 
 def _source(path, header_row=4):

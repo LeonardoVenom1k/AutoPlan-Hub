@@ -8,10 +8,11 @@ from tkinter import filedialog, messagebox, ttk
 
 from app_info import (APP_AUTHOR, APP_NAME, APP_VERSION, AppWindow, REVIEW_NOTICE,
                       apply_window_icon, center_window, fade_in_window,
-                      play_notification_sound)
+                      play_notification_sound, show_app_notification)
 from automacoes.planilha_mae.theme import COLORS, configure_styles
 from .service import (YELLOW_PROVIDERS, YELLOW_TECHNICIANS, CleanupPreferences, clean_logistics,
-                      load_preferences, normalized_output_name, save_preferences)
+                      export_preferences, import_preferences, load_preferences,
+                      normalized_output_name, save_preferences)
 
 
 class CleanupWindow(AppWindow):
@@ -180,7 +181,44 @@ class CleanupWindow(AppWindow):
                 tuple(technicians), tuple(providers)))
             window.destroy()
 
+        def download_file():
+            path = filedialog.asksaveasfilename(
+                title='Baixar cadastro de técnicos MS', defaultextension='.json',
+                initialfile='tecnicos_ms.json', filetypes=[('Arquivo JSON', '*.json')],
+                parent=window)
+            if not path:
+                return
+            save_list_values = CleanupPreferences(
+                normalized_output_name(self.output_name.get()),
+                tuple(line.strip() for line in technician_editor.get('1.0', 'end').splitlines() if line.strip()),
+                tuple(line.strip() for line in provider_editor.get('1.0', 'end').splitlines() if line.strip()))
+            export_preferences(path, save_list_values)
+            show_app_notification(window, 'Cadastro baixado', f'Arquivo salvo em:\n{path}', kind='success')
+
+        def import_file():
+            path = filedialog.askopenfilename(
+                title='Importar cadastro de técnicos MS', filetypes=[('Arquivo JSON', '*.json')],
+                parent=window)
+            if not path:
+                return
+            try:
+                preferences = import_preferences(path)
+            except Exception as exc:
+                messagebox.showerror('Falha na importação', str(exc), parent=window)
+                return
+            technician_editor.delete('1.0', 'end')
+            technician_editor.insert('1.0', '\n'.join(preferences.ms_technicians))
+            provider_editor.delete('1.0', 'end')
+            provider_editor.insert('1.0', '\n'.join(preferences.ms_providers))
+            self.ms_technicians = list(preferences.ms_technicians)
+            self.ms_providers = list(preferences.ms_providers)
+            self.technician_summary.config(text=self._technician_summary())
+            show_app_notification(window, 'Cadastro importado',
+                                  'As listas foram guardadas neste computador.', kind='success')
+
         ttk.Button(actions, text='Restaurar lista padrão', command=restore_defaults).pack(side='left')
+        ttk.Button(actions, text='Importar', command=import_file).pack(side='left', padx=(8, 0))
+        ttk.Button(actions, text='Baixar', command=download_file).pack(side='left', padx=(8, 0))
         ttk.Button(actions, text='Cancelar', command=window.destroy).pack(side='right')
         ttk.Button(actions, text='Salvar lista', style='Primary.TButton',
                    command=save_list).pack(side='right', padx=(0, 8))
@@ -204,8 +242,8 @@ class CleanupWindow(AppWindow):
             return
         play_notification_sound()
         self.status.config(text=f'Planilha concluída: {result.output_path.name}')
-        messagebox.showwarning(
-            'Planilha limpa — revisão necessária',
+        show_app_notification(
+            self, 'Planilha limpa — revise antes de entregar',
             f'Registros mantidos: {result.records}\n'
             f'Visíveis no filtro inicial: {result.initially_visible}\n'
             f'Linhas amarelas: {result.yellow_rows}\n'
@@ -213,8 +251,7 @@ class CleanupWindow(AppWindow):
             f'Concluídas: {result.completed_rows}\n'
             f'Em andamento: {result.in_progress_rows}\n'
             f'Aguardando gestor: {result.manager_rows}\n\n'
-            f'Arquivo salvo em:\n{result.output_path}\n\n{REVIEW_NOTICE}',
-        )
+            f'Arquivo salvo em:\n{result.output_path}\n\n{REVIEW_NOTICE}', kind='success')
 
 
 def run():

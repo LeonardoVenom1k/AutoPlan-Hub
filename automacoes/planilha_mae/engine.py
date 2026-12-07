@@ -1167,12 +1167,8 @@ class App(tk.Tk):
                 wb.save(output); wb.close()
                 self.say(f'Planilha Mãe atualizada. Novos registros adicionados: {added}', 'ok')
             create_native_pivot(output,report,self.update_progress)
-            rp=folder/(output.stem+'_relatorio.txt')
-            with open(rp,'w',encoding='utf-8') as f:
-                f.write(f'Relatório: {datetime.now():%d/%m/%Y %H:%M:%S}\nArquivo: {output}\nPeríodo: {self.month.get()} {year}\nModo: {self.mode.get()}\n\n')
-                f.write('\n'.join(report) if report else 'Nenhum conflito ou aviso registrado.')
-            self.progress['value']=100; self.progress_label.config(text='100% — Concluído'); self.say(f'Relatório: {rp}', 'ok')
-            messagebox.showinfo('Concluído',f'Arquivo criado/atualizado:\n{output}\n\nRelatório:\n{rp}\n\nA aba Inconformidades e o Painel foram recalculados. Confira o resultado antes de usar como versão oficial.')
+            self.progress['value']=100
+            self.progress_label.config(text='100% — Concluído')
         except Exception as e:
             self.say(f'ERRO: {e}', 'error')
             messagebox.showerror('Erro',f'Falha no processamento:\n{e}')

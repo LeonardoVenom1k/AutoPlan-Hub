@@ -5,6 +5,7 @@ import json
 import os
 import re
 import unicodedata
+import shutil
 from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
@@ -120,6 +121,37 @@ def save_preferences(preferences: CleanupPreferences,
     )
     temporary.replace(target)
     return target
+
+
+def export_preferences(destination: str | Path,
+                       preferences: CleanupPreferences | None = None) -> Path:
+    """Baixa uma cópia portátil do cadastro de técnicos e prestadores MS."""
+    source = save_preferences(preferences or load_preferences())
+    destination = Path(destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source, destination)
+    return destination
+
+
+def import_preferences(source: str | Path) -> CleanupPreferences:
+    """Valida e guarda um cadastro importado no diretório padrão do aplicativo."""
+    source = Path(source)
+    if not source.is_file():
+        raise FileNotFoundError('Selecione um arquivo de cadastro válido.')
+    payload = json.loads(source.read_text(encoding='utf-8'))
+    if not isinstance(payload, dict):
+        raise ValueError('O arquivo selecionado não possui um cadastro válido.')
+    technicians = payload.get('ms_technicians')
+    providers = payload.get('ms_providers')
+    if not isinstance(technicians, list) or not isinstance(providers, list):
+        raise ValueError('O arquivo não contém as listas de técnicos e prestadores MS.')
+    preferences = CleanupPreferences(
+        normalized_output_name(payload.get('output_name') or CleanupPreferences().output_name),
+        tuple(str(item).strip() for item in technicians if str(item).strip()),
+        tuple(str(item).strip() for item in providers if str(item).strip()),
+    )
+    save_preferences(preferences)
+    return load_preferences()
 
 
 def normalized_output_name(value: str) -> str:

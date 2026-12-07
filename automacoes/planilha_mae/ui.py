@@ -8,7 +8,8 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from app_info import (APP_AUTHOR, APP_NAME, APP_VERSION, AppWindow, REVIEW_NOTICE,
-                      apply_window_icon, center_window, play_notification_sound)
+                      apply_window_icon, center_window, play_notification_sound,
+                      show_app_notification)
 from . import engine
 from .service import JobConfig, planned_output, process
 from .theme import COLORS, configure_styles
@@ -229,11 +230,9 @@ class ConsolidatorWindow(AppWindow):
                     play_notification_sound()
                     self._log(f'REVISE ANTES DE ENTREGAR: {REVIEW_NOTICE}','info')
                     backup=f'\n\nBackup: {result.backup}' if result.backup else ''
-                    messagebox.showwarning(
-                        'Processamento concluído — revisão necessária',
-                        f'Arquivo:\n{result.output}\n\nRelatório:\n{result.report}{backup}\n\n'
-                        f'ATENÇÃO:\n{REVIEW_NOTICE}',
-                    )
+                    show_app_notification(
+                        self, 'Planilha Mãe concluída — revise antes de entregar',
+                        f'Arquivo:\n{result.output}{backup}\n\n{REVIEW_NOTICE}', kind='success')
                 elif event[0]=='error':
                     exc=event[1]; self.run_button.state(['!disabled']); self._log(f'ERRO: {exc}','error')
                     messagebox.showerror('Falha no processamento',str(exc))

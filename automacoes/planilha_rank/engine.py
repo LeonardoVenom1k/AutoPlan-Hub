@@ -511,7 +511,7 @@ def _write_simple_table(ws, start_row, headers, rows, table_name, widths=None,
 
 
 def create_rank_workbook(mother_file, output, previous_rank='', report=None, progress=None,
-                         final_file='', year=None, month=None):
+                         final_file='', year=None, month=None, supervision_mapping=None):
     report = report if report is not None else []
     if progress:
         progress(8, 'Lendo a Planilha Mãe...')
@@ -523,15 +523,17 @@ def create_rank_workbook(mother_file, output, previous_rank='', report=None, pro
         daily, inconformities = apply_final_report(
             daily, inconformities, final_records, report,
         )
-    if progress:
-        if previous_rank:
-            progress(14, 'Mapeando supervisão pelos técnicos da Planilha Rank anterior...')
-        else:
-            progress(14, 'Nenhuma Planilha Rank anterior selecionada; não há vínculo de supervisão para reaproveitar.')
-    mapping = load_supervision_mapping(previous_rank, report)
+    if supervision_mapping is not None:
+        mapping = dict(supervision_mapping)
+        if progress:
+            progress(14, 'Carregando o cadastro local de vínculos de supervisão...')
+    else:
+        if progress:
+            progress(14, 'Carregando vínculos de supervisão...')
+        mapping = load_supervision_mapping(previous_rank, report)
     mapping_technicians = sum(key.startswith('tecnico::') for key in mapping)
     mapping_providers = sum(key.startswith('prestador::') for key in mapping)
-    if progress and previous_rank:
+    if progress and mapping:
         progress(
             20,
             f'Mapeamento carregado: {mapping_technicians} técnico(s) e '
