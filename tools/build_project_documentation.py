@@ -255,7 +255,7 @@ def configure_document(doc):
     table.columns[0].width = Cm(12.5)
     table.columns[1].width = Cm(4.1)
     left = table.cell(0, 0).paragraphs[0]
-    left.add_run('Leonardo Aguiar   |   AutoPlan Hub 0.12.1').font.size = Pt(8.5)
+    left.add_run('Leonardo Aguiar   |   AutoPlan Hub 0.13.0').font.size = Pt(8.5)
     left.runs[0].font.color.rgb = RGBColor.from_string(MUTED)
     add_page_number(table.cell(0, 1).paragraphs[0])
     set_table_borders(table, color='FFFFFF', size='0')
@@ -297,10 +297,10 @@ def build():
     doc.add_paragraph()
     cover = doc.add_table(rows=4, cols=2)
     cover_data = [
-        ('Versão do software', '0.12.1'),
-        ('Versão do documento', '9.1'),
+        ('Versão do software', '0.13.0'),
+        ('Versão do documento', '10.0'),
         ('Responsável', 'Leonardo Aguiar'),
-        ('Data de emissão', '7 de dezembro de 2026'),
+        ('Data de emissão', '8 de dezembro de 2026'),
     ]
     for row, values in zip(cover.rows, cover_data):
         row.cells[0].text, row.cells[1].text = values
@@ -348,7 +348,7 @@ def build():
     add_heading(doc, 'Apresentação', 1)
     add_body(doc, 'Este documento registra a finalidade, a arquitetura, as regras de funcionamento, os procedimentos de uso e o histórico de versões do AutoPlan Hub. Ele serve como referência para operação, manutenção, evolução e publicação controlada do projeto em um repositório público.')
     add_body(doc, 'Repositório oficial: https://github.com/LeonardoVenom1k/AutoPlan-Hub')
-    add_body(doc, 'A versão 0.12.1 separa a inicialização do AutoPlan Hub com o Windows da abertura automática do ambiente de trabalho. A segunda opção só fica disponível quando a primeira está ativa. Os avisos rotineiros usam cards próprios do aplicativo.')
+    add_body(doc, 'A versão 0.13.0 organiza as abas do ambiente de trabalho, permite cadastrar links personalizados, acrescenta lembretes locais para atendimentos amarelos e inclui na limpeza as ordens sem placa do dia. O software apenas avisa o usuário; nenhuma cobrança é enviada automaticamente.')
 
     doc.add_page_break()
     p = doc.add_paragraph()
@@ -364,7 +364,7 @@ def build():
     add_heading(doc, '1 Visão geral do produto', 1)
     add_heading(doc, '1.1 Objetivo', 2)
     add_body(doc, 'O AutoPlan Hub centraliza automações operacionais em uma única interface. Cada automação é isolada em seu próprio módulo, o que reduz o impacto de mudanças, facilita testes e permite acrescentar novas funções sem transformar o projeto em um único arquivo difícil de manter.')
-    add_heading(doc, '1.2 Escopo da versão 0.12.1', 2)
+    add_heading(doc, '1.2 Escopo da versão 0.13.0', 2)
     add_bullets(doc, [
         'Menu principal com o Ambiente de Trabalho como primeira opção e as automações de planilhas logo abaixo.',
         'Preferências persistentes para abrir WhatsApp, Outlook e Teams no Desktop ou no Chrome.',
@@ -385,6 +385,11 @@ def build():
         'Verificação automática de atualização na abertura e a cada sessenta minutos.',
         'Aviso central de atualização com as escolhas Atualizar agora, Lembrar mais tarde e Ficar nesta versão.',
         'Abertura opcional de Maxtrack GO, Zendesk, ChatGPT, Downloads e Bloco de Notas.',
+        'Abertura das abas do Chrome na ordem Outlook, Teams, WhatsApp, Maxtrack GO, Zendesk e ChatGPT.',
+        'Cadastro persistente de links personalizados, abertos depois das ferramentas padrão.',
+        'Lembretes com som e card trinta minutos antes dos atendimentos amarelos.',
+        'Tabela diária para conferir MT/MS, marcar Já cobrado ou Cancelado e remover itens.',
+        'Leitura somente para consulta da planilha Google e inclusão das ordens sem placa do dia na planilha limpa.',
         'Identidade visual própria, ícone para Windows e informações de autor e versão.',
         'Consolidador de Planilha Mãe com modos de criação e atualização.',
         'Leitura de planilhas diárias e do relatório final mensal.',
@@ -407,6 +412,7 @@ def build():
         'Editor persistente de técnicos e prestadores MS destacados em amarelo, com listas padrão, um nome por linha e remoção de duplicidades.',
         'Cabeçalho da planilha limpa congelado, azul e com texto branco conforme o padrão da Planilha Mãe.',
         'Geração em um novo arquivo para preservar a planilha original e todos os registros do relatório.',
+        'Numeração automática do arquivo de saída quando o nome já existe, sem substituir a versão anterior.',
     ])
     add_heading(doc, '1.3 Público e ambiente de uso', 2)
     add_body(doc, 'O software foi projetado para uso local em Windows, com Microsoft Excel instalado. O código-fonte é mantido em repositório público, mas arquivos com dados reais, credenciais, relatórios e informações internas não devem ser versionados.')
@@ -429,6 +435,7 @@ def build():
         ('automacoes/planilha_rank/engine.py', 'Bases, classificações, planilhas formatadas e quatro Tabelas Dinâmicas.'),
         ('automacoes/ambiente_trabalho/ui.py', 'Tela para escolher aplicativos, sites, pasta e modo Desktop ou Web.'),
         ('automacoes/ambiente_trabalho/service.py', 'Grava preferências no perfil do Windows e abre os itens selecionados.'),
+        ('automacoes/lembretes/service.py', 'Lê fontes autorizadas, persiste eventos e controla avisos já apresentados.'),
         ('atualizacao/service.py', 'Consulta o manifesto, compara versões, valida o download e agenda a substituição segura.'),
         ('executavel/', 'Executável publicado, manifesto de versão e instruções de distribuição.'),
         ('tools/build_executable.ps1', 'Geração reproduzível do executável e do manifesto com SHA-256.'),
@@ -478,13 +485,20 @@ def build():
         'Abrir a primeira opção do menu principal.',
         'Marcar WhatsApp, Outlook e Teams e escolher Desktop ou Web no Chrome.',
         'Marcar os demais sites, a pasta Downloads e o Bloco de Notas conforme a rotina.',
+        'Adicionar links personalizados quando outras páginas precisarem fazer parte do ambiente.',
+        'Ativar os lembretes dos amarelos, decidir se as ordens sem placa serão incluídas e conferir o endereço da planilha Google.',
         'Usar Salvar preferências para registrar a seleção ou Salvar e abrir agora para registrar e iniciar os itens.',
         'Marcar O Chrome já restaura minhas abas quando o navegador estiver configurado para recuperar a sessão anterior.',
         'Opcionalmente, marcar Iniciar o AutoPlan Hub com o Windows e decidir separadamente se o ambiente salvo também será aberto após o login.',
     ])
-    add_body(doc, 'No menu principal, Abrir executa diretamente a configuração salva e Configurar abre a tela de escolhas. A tela de configuração possui rolagem para se adaptar a resoluções menores e mantém Voltar ao menu, Salvar e abrir agora e Salvar preferências fixos no rodapé. As preferências são gravadas em uma pasta de configuração do usuário do Windows. Iniciar o AutoPlan Hub com o Windows registra a inicialização somente para o usuário atual e mantém o aplicativo na bandeja depois do login. A opção Abrir automaticamente o ambiente só fica habilitada quando a inicialização está ativa; se marcada, também abre os itens escolhidos. Ao desmarcar a inicialização e salvar, o registro é removido. O iniciador não encerra o Chrome e não remove abas abertas. Quando a restauração de sessão estiver marcada, o Chrome é iniciado sem receber novamente a lista de links. Quando um aplicativo Desktop não estiver instalado ou registrado no Windows, um card informa a falha sem impedir a abertura dos demais itens.')
+    add_body(doc, 'No menu principal, Abrir executa diretamente a configuração salva e Configurar abre a tela de escolhas. No Chrome, as páginas padrão são abertas na ordem Outlook, Teams, WhatsApp, Maxtrack GO, Zendesk e ChatGPT; os links personalizados ativos vêm depois. A tela de configuração possui rolagem para se adaptar a resoluções menores e mantém Voltar ao menu, Salvar e abrir agora e Salvar preferências fixos no rodapé. As preferências são gravadas em uma pasta de configuração do usuário do Windows. Iniciar o AutoPlan Hub com o Windows registra a inicialização somente para o usuário atual e mantém o aplicativo na bandeja depois do login. A opção Abrir automaticamente o ambiente só fica habilitada quando a inicialização está ativa; se marcada, também abre os itens escolhidos. Ao desmarcar a inicialização e salvar, o registro é removido. O iniciador não encerra o Chrome e não remove abas abertas. Quando a restauração de sessão estiver marcada, o Chrome é iniciado sem receber novamente a lista de links. Quando um aplicativo Desktop não estiver instalado ou registrado no Windows, um card informa a falha sem impedir a abertura dos demais itens.')
 
-    add_heading(doc, '3.5 Executável e atualização', 2)
+    add_heading(doc, '3.5 Lembretes operacionais', 2)
+    add_body(doc, 'Os lembretes funcionam enquanto o AutoPlan Hub estiver aberto ou minimizado na bandeja. A limpeza da planilha diária registra os atendimentos que permanecem amarelos. Aproximadamente trinta minutos antes do horário, um card com som apresenta cliente, técnico, horário e origem. Cada evento é avisado uma única vez. O recurso não envia mensagens e não substitui a conferência humana.')
+    add_body(doc, 'O botão Lembretes do dia, no menu principal, abre uma tabela com os atendimentos MT/MS amarelos reconhecidos na limpeza da data atual. O horário encontrado na planilha amarela é tratado como horário local de MT/MS; o sistema soma uma hora para obter o horário de Brasília. Assim, um atendimento 09:30 na planilha aparece como 10:30 em Brasília e o aviso de cobrança ocorre às 10:00. O usuário pode marcar cada item como Já cobrado ou Cancelado, devolvê-lo para Pendente ou removê-lo da agenda local. Itens cobrados, cancelados e removidos deixam de gerar novos avisos, e as decisões ficam preservadas localmente.')
+    add_body(doc, 'As ordens sem placa não geram lembretes. Durante a limpeza, o aplicativo consulta em modo somente leitura a planilha Google configurada e acrescenta ao arquivo limpo apenas as ordens da data atual, preenchendo data, horário, cliente, técnico e observações disponíveis. Uma ordem que já esteja presente na origem não é duplicada.')
+
+    add_heading(doc, '3.6 Executável e atualização', 2)
     add_body(doc, 'O arquivo distribuído segue o padrão AutoPlan-Hub-vMAJOR.MINOR.PATCH.exe. A consulta ao manifesto ocorre automaticamente um segundo após a abertura e é repetida a cada sessenta minutos enquanto o programa estiver aberto. O botão fica verde e bloqueado quando a versão instalada é a mais recente. Quando existe uma versão superior, fica vermelho e um aviso central oferece Atualizar agora, Lembrar mais tarde ou Ficar nesta versão. Lembrar mais tarde permite novo aviso em uma verificação futura; Ficar nesta versão silencia somente a versão publicada naquele momento, sem bloquear alertas de versões posteriores. Em caso de indisponibilidade da consulta, o botão permanece bloqueado e uma nova tentativa ocorre no próximo ciclo.')
     add_numbered(doc, [
         'Consultar o arquivo executavel/manifest.json no repositório oficial.',
@@ -640,7 +654,7 @@ def build():
 
     add_heading(doc, '10 Versionamento Git e publicação', 1)
     add_heading(doc, '10.1 Modelo de versão', 2)
-    add_body(doc, 'O projeto usa versionamento semântico no formato MAJOR.MINOR.PATCH. MAJOR indica mudança incompatível, MINOR indica nova funcionalidade compatível e PATCH indica correção compatível. A versão atual é 0.12.1, que separa as opções de inicialização e abertura automática do ambiente.')
+    add_body(doc, 'O projeto usa versionamento semântico no formato MAJOR.MINOR.PATCH. MAJOR indica mudança incompatível, MINOR indica nova funcionalidade compatível e PATCH indica correção compatível. A versão atual é 0.13.0, que adiciona links personalizados, ordem operacional das abas e lembretes locais.')
     add_heading(doc, '10.2 Convenção de commits', 2)
     commits = [
         ('feat:', 'Nova funcionalidade.'), ('fix:', 'Correção de defeito.'),
@@ -743,6 +757,7 @@ def build():
         ['0.11.2','8.2','02/12/2026','Leonardo Aguiar','Filtro inicial da Logística salvo como ativo, ocultando SPTrans sem remover seus registros.'],
         ['0.12.0','9.0','07/12/2026','Leonardo Aguiar','Splash, bandeja do Windows, centralização por monitor, cards próprios, novo som e cadastros portáteis de técnicos e supervisão.'],
         ['0.12.1','9.1','07/12/2026','Leonardo Aguiar','Inicialização com o Windows separada da abertura automática do ambiente e remoção dos avisos padrão na configuração.'],
+        ['0.13.0','10.0','08/12/2026','Leonardo Aguiar','Links personalizados, painel MT/MS, ordens sem placa na limpeza e proteção contra sobrescrita.'],
     ]:
         row=versions.add_row().cells
         for i,value in enumerate(values): row[i].text=value

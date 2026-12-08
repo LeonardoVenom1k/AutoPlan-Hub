@@ -4,7 +4,7 @@
 
 Central local de automações para rotinas operacionais no Windows.
 
-- **Versão:** 0.12.1
+- **Versão:** 0.13.0
 - **Desenvolvido por:** Leonardo Aguiar
 - **Repositório:** [github.com/LeonardoVenom1k/AutoPlan-Hub](https://github.com/LeonardoVenom1k/AutoPlan-Hub)
 
@@ -21,6 +21,8 @@ Baixe o instalador portátil na página de [Releases do AutoPlan Hub](https://gi
 ### Ambiente de trabalho
 
 - Abre WhatsApp, Outlook e Teams no aplicativo Desktop ou no Chrome.
+- No Chrome, abre as páginas na ordem: Outlook, Teams, WhatsApp, Maxtrack GO, Zendesk e ChatGPT.
+- Permite cadastrar links personalizados, que são abertos depois das ferramentas padrão.
 - Abre Maxtrack GO, Zendesk, ChatGPT, Downloads e Bloco de Notas conforme a configuração salva.
 - Pode iniciar com o Windows e permanecer na bandeja.
 - A abertura automática das ferramentas é uma escolha separada e só fica disponível quando a inicialização com o Windows está ativa.
@@ -54,6 +56,25 @@ Baixe o instalador portátil na página de [Releases do AutoPlan Hub](https://gi
 - A visualização inicial mostra o dia atual e oculta SPTrans sem excluir as linhas.
 - O cadastro de técnicos e prestadores MS pode ser editado, importado e baixado em JSON.
 - O cadastro ativo fica em `%LOCALAPPDATA%\AutoPlan Hub\limpeza_planilhas.json`.
+- Nunca substitui uma planilha existente: usa automaticamente `(2)`, `(3)` e assim por diante, com aviso no card final.
+
+### Lembretes operacionais
+
+- Registra os atendimentos amarelos encontrados durante a limpeza da planilha diária.
+- Mostra um card com som aproximadamente 30 minutos antes do atendimento, informando horário, cliente, técnico e origem.
+- O botão **Lembretes do dia** abre uma tabela com os MT/MS amarelos reconhecidos na limpeza da data atual.
+- O horário amarelo da planilha é tratado como local de MT/MS. O sistema soma uma hora para mostrar Brasília e avisa 30 minutos antes nesse horário.
+- Na tabela, cada atendimento pode ser marcado como **Já cobrado**, **Cancelado**, voltar para **Pendente** ou ser removido.
+- Itens cobrados, cancelados ou removidos deixam de gerar avisos; a situação é preservada localmente.
+- Não envia mensagens nem realiza cobranças automaticamente.
+- Funciona enquanto o AutoPlan Hub estiver aberto ou minimizado na bandeja do Windows.
+
+### Ordens sem placa
+
+- Durante a limpeza, consulta em modo somente leitura a planilha Google configurada pelo usuário.
+- Acrescenta à planilha limpa somente as ordens sem placa do dia da execução.
+- Preenche data, horário, cliente, técnico e observações disponíveis, sem criar lembretes para essas ordens.
+- Se uma ordem já estiver na planilha de origem, ela não é duplicada.
 
 ### Interface e avisos
 
@@ -69,7 +90,7 @@ Baixe o instalador portátil na página de [Releases do AutoPlan Hub](https://gi
 - O programa verifica novas versões ao abrir e a cada hora.
 - Verde indica versão atual; vermelho permite baixar uma versão mais recente.
 - O download é validado por SHA-256 antes da substituição do executável.
-- A versão 0.12.1 separa a inicialização do aplicativo da abertura automática do ambiente de trabalho.
+- A versão 0.13.0 adiciona links personalizados, ordem operacional das abas, painel de cobranças MT/MS e inclusão das ordens sem placa na limpeza.
 
 ## Instalação e execução
 
