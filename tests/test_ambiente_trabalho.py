@@ -1,6 +1,7 @@
 from automacoes.ambiente_trabalho.service import (
     WorkEnvironmentConfig,
     load_config,
+    normalize_custom_links,
     save_config,
     selected_web_urls,
     startup_command,
@@ -35,6 +36,36 @@ def test_urls_respeitam_modo_e_selecao():
     assert 'https://teams.cloud.microsoft/' in urls
     assert 'https://go.maxtrack.com.br/#List?name=suporte/visitaTecnica' in urls
     assert 'https://chatgpt.com/' in urls
+
+
+def test_urls_abrem_na_ordem_operacional_e_depois_links_personalizados():
+    config = WorkEnvironmentConfig(custom_links=[{
+        'label': 'Painel extra', 'url': 'https://example.com/painel', 'enabled': True,
+    }])
+    assert selected_web_urls(config) == [
+        'https://outlook.cloud.microsoft/mail/',
+        'https://teams.cloud.microsoft/',
+        'https://web.whatsapp.com/',
+        'https://go.maxtrack.com.br/#List?name=suporte/visitaTecnica',
+        'https://maxtrackhelp.zendesk.com/agent/home/tickets',
+        'https://chatgpt.com/',
+        'https://example.com/painel',
+    ]
+
+
+def test_links_personalizados_sao_validados():
+    links = normalize_custom_links([
+        {'label': 'Sistema', 'url': 'https://example.com', 'enabled': True},
+        {'label': 'Vazio', 'url': '', 'enabled': True},
+    ])
+    assert links == [{'label': 'Sistema', 'url': 'https://example.com', 'enabled': True}]
+
+    try:
+        normalize_custom_links([{'label': 'Inválido', 'url': 'example.com'}])
+    except ValueError as exc:
+        assert 'http://' in str(exc)
+    else:
+        raise AssertionError('Links sem protocolo devem ser rejeitados.')
 
 
 def test_configuracao_invalida_volta_para_web(tmp_path):

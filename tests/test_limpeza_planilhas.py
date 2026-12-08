@@ -154,6 +154,10 @@ def test_cleanup_keeps_macro_yellow_rules_with_custom_lists(tmp_path):
 
     assert result.records == 3
     assert output['A4'].fill.fgColor.rgb == '00FFFF00'
+    assert len(result.reminder_events) == 1
+    assert result.reminder_events[0]['source'] == 'amarelo'
+    assert result.reminder_events[0]['appointment_at'] == '2026-10-07T11:00:00'
+    assert result.reminder_events[0]['remind_at'] == '2026-10-07T10:30:00'
 
 
 def test_filter_is_saved_as_active_and_hides_sptrans(tmp_path):
@@ -170,3 +174,29 @@ def test_filter_is_saved_as_active_and_hides_sptrans(tmp_path):
     assert sheet.row_dimensions[3].hidden is True
     assert sheet.row_dimensions[2].hidden is False
     assert sheet.row_dimensions[4].hidden is False
+
+
+def test_cleanup_adds_only_unplated_records_from_selected_day(tmp_path):
+    source = tmp_path / 'origem.xlsx'
+    destination = tmp_path / 'limpa.xlsx'
+    _source(source)
+    records = [
+        {'appointment': datetime(2026, 10, 7, 11, 30), 'client': 'Cliente sem placa',
+         'technician': 'Equipe técnica', 'details': 'Três veículos'},
+        {'appointment': datetime(2026, 10, 8, 11, 30), 'client': 'Outro dia',
+         'technician': 'Outra equipe', 'details': ''},
+    ]
+
+    result = clean_logistics(source, destination, date(2026, 10, 7),
+                             unplated_records=records)
+    sheet = load_workbook(destination).active
+
+    assert result.unplated_rows == 1
+    assert result.records == 4
+    imported = next(row for row in sheet.iter_rows(min_row=2, values_only=True)
+                    if row[1] == 'Cliente sem placa')
+    assert imported[2] == 'Equipe técnica'
+    assert imported[5] == 'Agendada'
+    assert imported[7] == 'Agendamento sem placa'
+    assert imported[8] == 'Três veículos'
+    assert imported[10] == datetime(2026, 10, 7, 11, 30)

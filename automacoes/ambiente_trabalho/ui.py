@@ -5,9 +5,11 @@ from tkinter import ttk
 from app_info import (APP_NAME, AppWindow, apply_window_icon, center_window,
                       show_app_notification)
 from automacoes.ambiente_trabalho.service import (
+    SEM_PLACA_SHEET_URL,
     WorkEnvironmentConfig,
     launch_environment,
     load_config,
+    normalize_custom_links,
     save_config,
     set_startup_enabled,
 )
@@ -22,6 +24,7 @@ class WorkEnvironmentWindow(AppWindow):
         apply_window_icon(self)
         self.config_data = load_config()
         self.vars = {}
+        self.custom_link_rows = []
         self._build()
         center_window(self, 800, 700)
 
@@ -71,7 +74,7 @@ class WorkEnvironmentWindow(AppWindow):
         tk.Label(card, text='Abrir', bg='white', fg='#64748B', font=('Segoe UI', 9, 'bold')).grid(row=1, column=0)
         tk.Label(card, text='Ferramenta', bg='white', fg='#64748B', font=('Segoe UI', 9, 'bold')).grid(row=1, column=1, sticky='w')
         tk.Label(card, text='Onde abrir', bg='white', fg='#64748B', font=('Segoe UI', 9, 'bold')).grid(row=1, column=2, sticky='w')
-        for row, (key, label) in enumerate((('whatsapp', 'WhatsApp'), ('outlook', 'Outlook'), ('teams', 'Teams')), start=2):
+        for row, (key, label) in enumerate((('outlook', 'Outlook'), ('teams', 'Teams'), ('whatsapp', 'WhatsApp')), start=2):
             enabled = tk.BooleanVar(value=getattr(self.config_data, f'{key}_enabled'))
             mode = tk.StringVar(value='Desktop' if getattr(self.config_data, f'{key}_mode') == 'desktop' else 'Web no Chrome')
             self.vars[f'{key}_enabled'] = enabled
@@ -100,6 +103,58 @@ class WorkEnvironmentWindow(AppWindow):
             self.vars[f'{key}_enabled'] = var
             ttk.Checkbutton(grid, text=label, variable=var, style='White.TCheckbutton').grid(
                 row=index // 2, column=index % 2, sticky='w', padx=(0, 55), pady=7)
+
+        links = tk.Frame(body, bg='white', highlightbackground='#C9D5E3',
+                         highlightthickness=1, padx=22, pady=18)
+        links.pack(fill='x', pady=(14, 0))
+        links_header = tk.Frame(links, bg='white')
+        links_header.pack(fill='x')
+        tk.Label(links_header, text='Links personalizados', bg='white', fg='#17365D',
+                 font=('Segoe UI', 13, 'bold')).pack(side='left')
+        ttk.Button(links_header, text='+ Adicionar link',
+                   command=self._add_custom_link_row).pack(side='right')
+        tk.Label(
+            links,
+            text='Os links ativos serão abertos depois do ChatGPT, na ordem abaixo.',
+            bg='white', fg='#64748B', font=('Segoe UI', 9),
+        ).pack(anchor='w', pady=(4, 10))
+        self.custom_links_container = tk.Frame(links, bg='white')
+        self.custom_links_container.pack(fill='x')
+        for item in self.config_data.custom_links:
+            self._add_custom_link_row(item)
+        if not self.custom_link_rows:
+            self._add_custom_link_row()
+
+        reminders = tk.Frame(body, bg='white', highlightbackground='#C9D5E3',
+                             highlightthickness=1, padx=22, pady=18)
+        reminders.pack(fill='x', pady=(14, 0))
+        tk.Label(reminders, text='Lembretes e ordens sem placa', bg='white', fg='#17365D',
+                 font=('Segoe UI', 13, 'bold')).pack(anchor='w')
+        tk.Label(
+            reminders,
+            text=('Os amarelos geram um card 30 minutos antes. As ordens sem placa do dia são '
+                  'incluídas na planilha durante a limpeza. Nenhuma mensagem é enviada.'),
+            bg='white', fg='#64748B', font=('Segoe UI', 9),
+            wraplength=700, justify='left',
+        ).pack(anchor='w', pady=(4, 10))
+        reminders_enabled = tk.BooleanVar(value=self.config_data.reminders_enabled)
+        yellow_reminders = tk.BooleanVar(value=self.config_data.yellow_reminders_enabled)
+        unplated_import = tk.BooleanVar(value=self.config_data.unplated_import_enabled)
+        self.vars['reminders_enabled'] = reminders_enabled
+        self.vars['yellow_reminders_enabled'] = yellow_reminders
+        self.vars['unplated_import_enabled'] = unplated_import
+        ttk.Checkbutton(reminders, text='Ativar lembretes operacionais',
+                        variable=reminders_enabled, style='White.TCheckbutton').pack(anchor='w')
+        ttk.Checkbutton(reminders, text='Atendimentos amarelos da planilha diária',
+                        variable=yellow_reminders, style='White.TCheckbutton').pack(
+                            anchor='w', padx=(24, 0), pady=(7, 0))
+        ttk.Checkbutton(reminders, text='Incluir ordens sem placa do dia na planilha limpa',
+                        variable=unplated_import, style='White.TCheckbutton').pack(
+                            anchor='w', padx=(24, 0), pady=(7, 0))
+        self.vars['unplated_sheet_url'] = tk.StringVar(
+            value=self.config_data.unplated_sheet_url or SEM_PLACA_SHEET_URL)
+        ttk.Entry(reminders, textvariable=self.vars['unplated_sheet_url']).pack(
+            fill='x', padx=(24, 0), pady=(7, 0))
 
         browser = tk.Frame(body, bg='white', highlightbackground='#C9D5E3',
                            highlightthickness=1, padx=22, pady=15)
@@ -169,6 +224,36 @@ class WorkEnvironmentWindow(AppWindow):
             self.open_on_startup_check.state(['disabled'])
             self.open_on_startup_note.configure(fg='#A0A8B2')
 
+    def _add_custom_link_row(self, item=None):
+        item = item or {}
+        row = tk.Frame(self.custom_links_container, bg='white')
+        row.pack(fill='x', pady=3)
+        enabled = tk.BooleanVar(value=bool(item.get('enabled', True)))
+        label = tk.StringVar(value=str(item.get('label') or ''))
+        url = tk.StringVar(value=str(item.get('url') or ''))
+        ttk.Checkbutton(row, variable=enabled, style='White.TCheckbutton').pack(side='left')
+        ttk.Entry(row, textvariable=label, width=20).pack(side='left', padx=(8, 6))
+        ttk.Entry(row, textvariable=url).pack(side='left', fill='x', expand=True)
+        record = {'frame': row, 'enabled': enabled, 'label': label, 'url': url}
+        self.custom_link_rows.append(record)
+        ttk.Button(row, text='Remover', command=lambda: self._remove_custom_link_row(record)).pack(
+            side='left', padx=(6, 0))
+
+    def _remove_custom_link_row(self, record):
+        if record in self.custom_link_rows:
+            self.custom_link_rows.remove(record)
+        record['frame'].destroy()
+
+    def _custom_links_from_form(self):
+        return normalize_custom_links([
+            {
+                'enabled': row['enabled'].get(),
+                'label': row['label'].get(),
+                'url': row['url'].get(),
+            }
+            for row in self.custom_link_rows
+        ])
+
     def _config_from_form(self):
         return WorkEnvironmentConfig(
             whatsapp_enabled=self.vars['whatsapp_enabled'].get(),
@@ -185,6 +270,11 @@ class WorkEnvironmentWindow(AppWindow):
             chrome_restores_tabs=self.vars['chrome_restores_tabs'].get(),
             start_with_windows=self.vars['start_with_windows'].get(),
             open_environment_on_startup=self.vars['open_environment_on_startup'].get(),
+            custom_links=self._custom_links_from_form(),
+            reminders_enabled=self.vars['reminders_enabled'].get(),
+            yellow_reminders_enabled=self.vars['yellow_reminders_enabled'].get(),
+            unplated_import_enabled=self.vars['unplated_import_enabled'].get(),
+            unplated_sheet_url=self.vars['unplated_sheet_url'].get().strip() or SEM_PLACA_SHEET_URL,
         )
 
     def _save(self, show_message=True):
@@ -197,7 +287,7 @@ class WorkEnvironmentWindow(AppWindow):
                     self, 'Preferências salvas',
                     'Suas escolhas foram salvas neste computador.', kind='success')
             return True
-        except OSError as exc:
+        except (OSError, ValueError) as exc:
             show_app_notification(
                 self, 'Não foi possível salvar',
                 f'Falha ao salvar as preferências:\n{exc}', kind='warning')

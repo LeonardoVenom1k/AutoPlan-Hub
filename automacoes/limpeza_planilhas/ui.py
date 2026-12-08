@@ -10,6 +10,9 @@ from app_info import (APP_AUTHOR, APP_NAME, APP_VERSION, AppWindow, REVIEW_NOTIC
                       apply_window_icon, center_window, fade_in_window,
                       play_notification_sound, show_app_notification)
 from automacoes.planilha_mae.theme import COLORS, configure_styles
+from automacoes.lembretes.service import register_events
+from automacoes.lembretes.service import fetch_unplated_rows
+from automacoes.ambiente_trabalho.service import load_config, save_config
 from .service import (YELLOW_PROVIDERS, YELLOW_TECHNICIANS, CleanupPreferences, clean_logistics,
                       export_preferences, import_preferences, load_preferences,
                       normalized_output_name, save_preferences)
@@ -29,6 +32,8 @@ class CleanupWindow(AppWindow):
         self.output_name = tk.StringVar(value=preferences.output_name)
         self.ms_technicians = list(preferences.ms_technicians)
         self.ms_providers = list(preferences.ms_providers)
+        self.environment_config = load_config()
+        self.include_unplated = tk.BooleanVar(value=self.environment_config.unplated_import_enabled)
         self.model = tk.StringVar(value='logistica')
         self._build()
         center_window(self, 920, 650)
@@ -82,10 +87,13 @@ class CleanupWindow(AppWindow):
         self.technician_summary.grid(row=4, column=1, sticky='w', padx=10, pady=(12, 0))
         ttk.Button(files, text='Editar técnicos', command=self._edit_technicians).grid(
             row=4, column=2, pady=(12, 0))
+        ttk.Checkbutton(files, text='Incluir as ordens sem placa de hoje',
+                        variable=self.include_unplated).grid(
+                            row=5, column=0, columnspan=3, sticky='w', pady=(12, 0))
         ttk.Label(files, text=('O original permanece intacto. O resultado inicia filtrado para a data '
                                'de hoje e oculta clientes SPTrans, sem excluir nenhum registro.'),
                   style='Muted.TLabel', wraplength=760, justify='left').grid(
-            row=5, column=0, columnspan=3, sticky='w', pady=(12, 0))
+            row=6, column=0, columnspan=3, sticky='w', pady=(8, 0))
 
         self.status = ttk.Label(body, text='Selecione a planilha diária de Logística.',
                                 style='Muted.TLabel')
@@ -229,11 +237,21 @@ class CleanupWindow(AppWindow):
         try:
             name = normalized_output_name(self.output_name.get())
             destination = Path(self.destination_dir.get()) / name
+            environment = self.environment_config
+            environment.unplated_import_enabled = self.include_unplated.get()
+            save_config(environment)
+            unplated_records = ()
+            if self.include_unplated.get():
+                self.status.config(text='Consultando as ordens sem placa de hoje...')
+                self.update_idletasks()
+                unplated_records = fetch_unplated_rows(environment.unplated_sheet_url)
             result = clean_logistics(
                 self.source.get(), destination,
                 yellow_technicians=tuple(self.ms_technicians),
                 yellow_providers=tuple(self.ms_providers),
+                unplated_records=unplated_records,
             )
+            register_events(result.reminder_events)
             renamed_notice = ''
             if result.output_path != destination:
                 renamed_notice = (
@@ -257,6 +275,7 @@ class CleanupWindow(AppWindow):
             f'Registros mantidos: {result.records}\n'
             f'Visíveis no filtro inicial: {result.initially_visible}\n'
             f'Linhas amarelas: {result.yellow_rows}\n'
+            f'Ordens sem placa adicionadas hoje: {result.unplated_rows}\n'
             f'Canceladas: {result.cancelled_rows}\n'
             f'Concluídas: {result.completed_rows}\n'
             f'Em andamento: {result.in_progress_rows}\n'

@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import sys
 import webbrowser
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Callable
 
@@ -20,6 +20,12 @@ WEB_URLS = {
     'zendesk': 'https://maxtrackhelp.zendesk.com/agent/home/tickets',
     'chatgpt': 'https://chatgpt.com/',
 }
+
+SEM_PLACA_SHEET_URL = (
+    'https://docs.google.com/spreadsheets/d/'
+    '1IjSeOVH8fD6vK51Tf2wDrFatHpPgeDZN3mDlz2hugoY/'
+    'edit?gid=395796986#gid=395796986'
+)
 
 DESKTOP_URIS = {
     'whatsapp': 'whatsapp:',
@@ -44,6 +50,11 @@ class WorkEnvironmentConfig:
     chrome_restores_tabs: bool = False
     start_with_windows: bool = False
     open_environment_on_startup: bool = False
+    custom_links: list[dict[str, object]] = field(default_factory=list)
+    reminders_enabled: bool = True
+    yellow_reminders_enabled: bool = True
+    unplated_import_enabled: bool = True
+    unplated_sheet_url: str = SEM_PLACA_SHEET_URL
 
 
 def config_path() -> Path:
@@ -59,12 +70,15 @@ def load_config(path: Path | None = None) -> WorkEnvironmentConfig:
         raw = json.loads(target.read_text(encoding='utf-8'))
         allowed = WorkEnvironmentConfig.__dataclass_fields__
         values = {key: value for key, value in raw.items() if key in allowed}
+        if 'unplated_import_enabled' not in raw:
+            values['unplated_import_enabled'] = bool(raw.get('unplated_reminders_enabled', True))
         if 'open_environment_on_startup' not in raw:
             values['open_environment_on_startup'] = bool(raw.get('start_with_windows', False))
         config = WorkEnvironmentConfig(**values)
         for name in ('whatsapp_mode', 'outlook_mode', 'teams_mode'):
             if getattr(config, name) not in {'web', 'desktop'}:
                 setattr(config, name, 'web')
+        config.custom_links = normalize_custom_links(config.custom_links)
         return config
     except (OSError, ValueError, TypeError):
         return WorkEnvironmentConfig()
@@ -150,13 +164,39 @@ def find_chrome() -> Path | None:
 
 def selected_web_urls(config: WorkEnvironmentConfig) -> list[str]:
     urls = []
-    for app in ('whatsapp', 'outlook', 'teams'):
+    for app in ('outlook', 'teams', 'whatsapp'):
         if getattr(config, f'{app}_enabled') and getattr(config, f'{app}_mode') == 'web':
             urls.append(WEB_URLS[app])
     for app in ('maxtrack', 'zendesk', 'chatgpt'):
         if getattr(config, f'{app}_enabled'):
             urls.append(WEB_URLS[app])
+    urls.extend(
+        item['url'] for item in normalize_custom_links(config.custom_links)
+        if item['enabled']
+    )
     return urls
+
+
+def normalize_custom_links(value: object) -> list[dict[str, object]]:
+    """Valida links extras e mantém somente endereços HTTP(S)."""
+    if not isinstance(value, list):
+        return []
+    normalized = []
+    for item in value:
+        if not isinstance(item, dict):
+            continue
+        label = str(item.get('label') or '').strip()
+        url = str(item.get('url') or '').strip()
+        if not url:
+            continue
+        if not url.casefold().startswith(('https://', 'http://')):
+            raise ValueError(f'O link "{label or url}" deve começar com http:// ou https://.')
+        normalized.append({
+            'label': label or url,
+            'url': url,
+            'enabled': bool(item.get('enabled', True)),
+        })
+    return normalized
 
 
 def _open_uri(uri: str) -> None:

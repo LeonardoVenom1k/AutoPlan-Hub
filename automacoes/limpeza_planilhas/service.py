@@ -7,12 +7,14 @@ import re
 import unicodedata
 import shutil
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Border, Font, PatternFill, Side
 from openpyxl.worksheet.filters import CustomFilter, CustomFilters, FilterColumn
+
+from automacoes.lembretes.service import make_event
 
 
 OUTPUT_HEADERS = (
@@ -66,6 +68,8 @@ class CleanupResult:
     in_progress_rows: int
     manager_rows: int
     initially_visible: int
+    unplated_rows: int = 0
+    reminder_events: tuple[dict, ...] = ()
 
 
 @dataclass
@@ -254,7 +258,8 @@ def _sort_key(row: list[object]):
 def clean_logistics(source: str | Path, destination: str | Path,
                     filter_day: date | None = None,
                     yellow_technicians: tuple[str, ...] = YELLOW_TECHNICIANS,
-                    yellow_providers: tuple[str, ...] = YELLOW_PROVIDERS) -> CleanupResult:
+                    yellow_providers: tuple[str, ...] = YELLOW_PROVIDERS,
+                    unplated_records: tuple[dict, ...] | list[dict] = ()) -> CleanupResult:
     source_path = Path(source)
     destination_path = Path(destination)
     if not source_path.is_file():
@@ -276,6 +281,30 @@ def clean_logistics(source: str | Path, destination: str | Path,
                 row[output_index] = source_sheet.cell(row_index, source_column).value
         if any(value not in (None, '') for value in row):
             rows.append(row)
+    selected_day = filter_day or date.today()
+    imported_unplated = 0
+    existing_unplated = {
+        (_normalized(row[1]), _normalized(row[2]), row[10], _normalized(row[8]))
+        for row in rows if _normalized(row[7]) == 'agendamento sem placa'
+    }
+    for record in unplated_records:
+        appointment = record.get('appointment')
+        if not isinstance(appointment, datetime) or appointment.date() != selected_day:
+            continue
+        key = (_normalized(record.get('client')), _normalized(record.get('technician')),
+               appointment, _normalized(record.get('details')))
+        if key in existing_unplated:
+            continue
+        existing_unplated.add(key)
+        row = [None] * len(OUTPUT_HEADERS)
+        row[1] = str(record.get('client') or '').strip()
+        row[2] = str(record.get('technician') or '').strip()
+        row[5] = 'Agendada'
+        row[7] = 'Agendamento sem placa'
+        row[8] = str(record.get('details') or '').strip()
+        row[10] = appointment
+        rows.append(row)
+        imported_unplated += 1
     rows.sort(key=_sort_key)
 
     output = Workbook()
@@ -295,6 +324,7 @@ def clean_logistics(source: str | Path, destination: str | Path,
         'manager': PatternFill('solid', fgColor='FFCCFF'),
     }
     counts = {'yellow': 0, 'cancelled': 0, 'completed': 0, 'progress': 0, 'manager': 0}
+    reminder_events = []
     header_fill = PatternFill('solid', fgColor='4472C4')
     for cell in sheet[1]:
         cell.font = Font(bold=True, color='FFFFFF')
@@ -318,6 +348,16 @@ def clean_logistics(source: str | Path, destination: str | Path,
             fill = fills['manager']; counts['manager'] += 1
         elif yellow_candidate:
             counts['yellow'] += 1
+            appointment = values[10]
+            if isinstance(appointment, date) and not isinstance(appointment, datetime):
+                appointment = datetime.combine(appointment, datetime.min.time())
+            if isinstance(appointment, datetime):
+                reminder_events.append(make_event(
+                    # A planilha amarela usa o horário local de MT/MS.
+                    # O computador opera em Brasília, uma hora à frente.
+                    'amarelo', appointment + timedelta(hours=1), values[1], values[2],
+                    details=values[3], identifier=values[0],
+                ))
         for column in range(1, 17):
             cell = sheet.cell(row_index, column)
             cell.border = border
@@ -342,7 +382,6 @@ def clean_logistics(source: str | Path, destination: str | Path,
 
     last_row = max(sheet.max_row, 1)
     sheet.auto_filter.ref = f'A1:P{last_row}'
-    selected_day = filter_day or date.today()
     day_start = datetime.combine(selected_day, datetime.min.time())
     excel_serial = (day_start - datetime(1899, 12, 30)).days
     sheet.auto_filter.filterColumn.append(FilterColumn(
@@ -380,4 +419,5 @@ def clean_logistics(source: str | Path, destination: str | Path,
     destination_path.parent.mkdir(parents=True, exist_ok=True)
     output.save(destination_path)
     return CleanupResult(destination_path, len(rows), counts['yellow'], counts['cancelled'],
-                         counts['completed'], counts['progress'], counts['manager'], visible)
+                         counts['completed'], counts['progress'], counts['manager'], visible,
+                         imported_unplated, tuple(reminder_events))

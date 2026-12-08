@@ -3,15 +3,17 @@
 import subprocess
 import sys
 import threading
+from datetime import datetime, timedelta
 import tkinter as tk
 from pathlib import Path
 from tkinter import messagebox, ttk
 
 from app_info import (APP_AUTHOR, APP_NAME, APP_VERSION, ICON_ICO, ICON_PNG,
                       apply_window_icon, center_window, fade_in_window,
-                      show_app_notification)
+                      play_notification_sound, show_app_notification)
 from automacoes.ambiente_trabalho.service import (launch_environment, load_config,
                                                   refresh_startup_installation)
+from automacoes.lembretes.service import due_events, mark_notified
 from tray import TrayIcon
 from atualizacao.service import (UpdatePreferences, fetch_release, is_newer,
                                  load_preferences as load_update_preferences,
@@ -98,6 +100,19 @@ class AutoPlanHub(tk.Tk):
                    command=self.open_work_environment).pack(side='left', padx=(8, 0))
         work_card.columnconfigure(0, weight=1)
 
+        reminders_card = tk.Frame(content, bg='white', highlightbackground='#C9D5E3',
+                                  highlightthickness=1, padx=22, pady=18)
+        reminders_card.pack(fill='x', anchor='n', pady=(14, 0))
+        tk.Label(reminders_card, text='Lembretes do dia', bg='white', fg='#17365D',
+                 font=('Segoe UI', 15, 'bold')).grid(row=0, column=0, sticky='w')
+        tk.Label(reminders_card,
+                 text='Confira os MT/MS amarelos e marque o que já foi cobrado ou cancelado.',
+                 bg='white', fg='#4B5563', font=('Segoe UI', 10),
+                 wraplength=600, justify='left').grid(row=1, column=0, sticky='w', pady=(5, 12))
+        ttk.Button(reminders_card, text='Abrir lembretes', style='Hub.TButton',
+                   command=self.open_reminders).grid(row=0, column=1, rowspan=2, padx=(25, 0))
+        reminders_card.columnconfigure(0, weight=1)
+
         card = tk.Frame(content, bg='white', highlightbackground='#C9D5E3',
                         highlightthickness=1, padx=22, pady=20)
         card.pack(fill='x', anchor='n', pady=(14, 0))
@@ -176,6 +191,7 @@ class AutoPlanHub(tk.Tk):
         self._update_check_running = False
         self._update_check_job = None
         self.update_prompt = None
+        self._reminder_check_running = False
         center_window(self, 920, 700)
         self.tray = TrayIcon(self, ICON_ICO, self.restore_from_tray, self.exit_application)
         self.tray.start()
@@ -185,6 +201,7 @@ class AutoPlanHub(tk.Tk):
             self.deiconify()
             fade_in_window(self)
         self.after(1000, self.check_for_update)
+        self.after(3000, self.check_operational_reminders)
 
     def _on_unmap(self, _event=None):
         try:
@@ -192,6 +209,56 @@ class AutoPlanHub(tk.Tk):
                 self.after(20, self.withdraw)
         except tk.TclError:
             pass
+
+    def check_operational_reminders(self):
+        if self._reminder_check_running:
+            return
+        config = load_config()
+        if not config.reminders_enabled:
+            self.after(60 * 1000, self.check_operational_reminders)
+            return
+        self._reminder_check_running = True
+        threading.Thread(
+            target=self._reminder_worker,
+            args=(config,),
+            daemon=True,
+        ).start()
+
+    def _reminder_worker(self, config):
+        try:
+            sources = set()
+            if config.yellow_reminders_enabled:
+                sources.add('amarelo')
+            reminders = due_events(sources)
+            self.after(0, self._finish_reminder_check, reminders)
+        except Exception:
+            self.after(0, self._finish_reminder_check, [])
+
+    def _finish_reminder_check(self, reminders):
+        self._reminder_check_running = False
+        if reminders:
+            mark_notified(reminders)
+            play_notification_sound()
+            lines = []
+            for item in reminders[:8]:
+                source = 'Planilha amarela MT/MS'
+                appointment_value = datetime.fromisoformat(item['appointment_at'])
+                appointment = appointment_value.strftime('%H:%M')
+                local_time = (appointment_value - timedelta(hours=1)).strftime('%H:%M')
+                lines.append(
+                    f'• {appointment} Brasília / {local_time} MT-MS — {item["client"]}\n'
+                    f'  Técnico: {item["technician"]} | Origem: {source}'
+                )
+            if len(reminders) > 8:
+                lines.append(f'• E mais {len(reminders) - 8} atendimento(s).')
+            show_app_notification(
+                self,
+                'Hora de cobrar os atendimentos',
+                'Faltam cerca de 30 minutos:\n\n' + '\n'.join(lines),
+                kind='warning',
+                button_text='Entendi',
+            )
+        self.after(60 * 1000, self.check_operational_reminders)
 
     def minimize_to_tray(self):
         self.withdraw()
@@ -390,6 +457,13 @@ class AutoPlanHub(tk.Tk):
             self._open_child_window(CleanupWindow)
         except Exception as exc:
             messagebox.showerror('Não foi possível abrir', f'Falha ao abrir a automação:\n{exc}')
+
+    def open_reminders(self):
+        try:
+            from automacoes.lembretes.ui import ReminderWindow
+            self._open_child_window(ReminderWindow)
+        except Exception as exc:
+            messagebox.showerror('Não foi possível abrir', f'Falha ao abrir os lembretes:\n{exc}')
 
     def open_help(self):
         try:
