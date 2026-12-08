@@ -234,6 +234,12 @@ class CleanupWindow(AppWindow):
                 yellow_technicians=tuple(self.ms_technicians),
                 yellow_providers=tuple(self.ms_providers),
             )
+            renamed_notice = ''
+            if result.output_path != destination:
+                renamed_notice = (
+                    'Já existia um arquivo com o nome informado.\n'
+                    f'O novo arquivo foi salvo como: {result.output_path.name}\n\n'
+                )
             self.output_name.set(name)
             save_preferences(CleanupPreferences(
                 name, tuple(self.ms_technicians), tuple(self.ms_providers)))
@@ -251,6 +257,7 @@ class CleanupWindow(AppWindow):
             f'Concluídas: {result.completed_rows}\n'
             f'Em andamento: {result.in_progress_rows}\n'
             f'Aguardando gestor: {result.manager_rows}\n\n'
+            f'{renamed_notice}'
             f'Arquivo salvo em:\n{result.output_path}\n\n{REVIEW_NOTICE}', kind='success')
 
 

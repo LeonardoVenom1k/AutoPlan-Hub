@@ -165,6 +165,21 @@ def normalized_output_name(value: str) -> str:
     return name
 
 
+def available_output_path(destination: str | Path) -> Path:
+    """Retorna um caminho livre sem substituir arquivos já existentes."""
+    destination = Path(destination)
+    if not destination.exists():
+        return destination
+    stem = destination.stem
+    suffix = destination.suffix
+    sequence = 2
+    while True:
+        candidate = destination.with_name(f'{stem} ({sequence}){suffix}')
+        if not candidate.exists():
+            return candidate
+        sequence += 1
+
+
 def _normalized(value: object) -> str:
     text = str(value or '').replace('\ufffd', '')
     text = unicodedata.normalize('NFKD', text)
@@ -246,6 +261,7 @@ def clean_logistics(source: str | Path, destination: str | Path,
         raise FileNotFoundError('Selecione uma planilha de origem válida.')
     if source_path.resolve() == destination_path.resolve():
         raise ValueError('A planilha limpa deve ser salva em um arquivo diferente do original.')
+    destination_path = available_output_path(destination_path)
 
     workbook = load_workbook(source_path, data_only=False, read_only=False)
     source_sheet = workbook.active

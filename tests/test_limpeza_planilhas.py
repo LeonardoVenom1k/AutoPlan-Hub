@@ -4,7 +4,8 @@ from openpyxl import Workbook, load_workbook
 
 from automacoes.limpeza_planilhas.service import (
     OUTPUT_HEADERS, CleanupPreferences, clean_logistics, load_preferences,
-    export_preferences, import_preferences, normalized_output_name, save_preferences,
+    available_output_path, export_preferences, import_preferences,
+    normalized_output_name, save_preferences,
 )
 
 
@@ -89,6 +90,27 @@ def test_cleanup_never_overwrites_source(tmp_path):
         assert 'diferente do original' in str(exc)
     else:
         raise AssertionError('A origem não pode ser sobrescrita.')
+
+
+def test_cleanup_numbers_output_instead_of_overwriting_existing_file(tmp_path):
+    source = tmp_path / 'origem.xlsx'
+    destination = tmp_path / 'Logística limpa.xlsx'
+    _source(source)
+    destination.write_text('arquivo anterior', encoding='utf-8')
+
+    result = clean_logistics(source, destination, date(2026, 10, 7))
+
+    assert destination.read_text(encoding='utf-8') == 'arquivo anterior'
+    assert result.output_path == tmp_path / 'Logística limpa (2).xlsx'
+    assert result.output_path.is_file()
+
+
+def test_available_output_path_uses_next_free_number(tmp_path):
+    destination = tmp_path / 'Logística limpa.xlsx'
+    destination.touch()
+    (tmp_path / 'Logística limpa (2).xlsx').touch()
+
+    assert available_output_path(destination) == tmp_path / 'Logística limpa (3).xlsx'
 
 
 def test_cleanup_saves_output_name_preference(tmp_path):
