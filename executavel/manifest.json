@@ -1,9 +1,9 @@
 {
-    "version":  "0.12.1",
-    "filename":  "AutoPlan-Hub-v0.12.1.exe",
-    "download_url":  "https://raw.githubusercontent.com/LeonardoVenom1k/AutoPlan-Hub/main/executavel/AutoPlan-Hub-v0.12.1.exe",
-    "sha256":  "045b16b44f75ef3cb97089f8d0b9c79b2f7e25efdd0eff14790fb6ff3babd7e7",
+    "version":  "0.13.0",
+    "filename":  "AutoPlan-Hub-v0.13.0.exe",
+    "download_url":  "https://raw.githubusercontent.com/LeonardoVenom1k/AutoPlan-Hub/main/executavel/AutoPlan-Hub-v0.13.0.exe",
+    "sha256":  "280515a713a915065cff271831d90239066d58a763b2ff5e8f1f92394fc4209f",
     "documentation_filename":  "Documentacao_AutoPlan_Hub.docx",
     "documentation_url":  "https://raw.githubusercontent.com/LeonardoVenom1k/AutoPlan-Hub/main/docs/Documentacao_AutoPlan_Hub.docx",
-    "documentation_sha256":  "76793e167822538f779240f9cf2db2e8edaf3d31cd33405dbd0c5289ab981445"
+    "documentation_sha256":  "5fd016b65ed7337b0771e6ea8113ba1a7e12ae27f5566ee93eaf72bf3b9f9ed0"
 }
