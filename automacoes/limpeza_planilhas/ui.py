@@ -247,7 +247,11 @@ class CleanupWindow(AppWindow):
             messagebox.showerror('Falha na limpeza', str(exc))
             return
         play_notification_sound()
-        self.status.config(text=f'Planilha concluída: {result.output_path.name}')
+        if result.output_path != destination:
+            self.status.config(
+                text=f'Nome já existente — salva como: {result.output_path.name}')
+        else:
+            self.status.config(text=f'Planilha concluída: {result.output_path.name}')
         show_app_notification(
             self, 'Planilha limpa — revise antes de entregar',
             f'Registros mantidos: {result.records}\n'
